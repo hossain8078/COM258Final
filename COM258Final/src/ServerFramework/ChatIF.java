@@ -30,4 +30,13 @@ public interface ChatIF {
             display("  " + name);
         }
     }
+
+    /**
+     * Called after a file from the server has been saved locally.
+     *
+     * @param file where the downloaded file was saved
+     */
+    default void fileDownloaded(java.io.File file) {
+        display("Downloaded " + file.getName() + " to " + file.getAbsolutePath());
+    }
 }

@@ -24,6 +24,11 @@ public class ChatClient extends AbstractClient {
      */
     public static final long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
+    /**
+     * Folder where downloaded files are saved.
+     */
+    public static final File DOWNLOAD_FOLDER = new File("downloads");
+
     public String getUserName() {
         return userName;
     }
@@ -89,6 +94,8 @@ public class ChatClient extends AbstractClient {
         } else if (env.getCommand().equals("#ftplist")) {
             ArrayList<String> files = (ArrayList<String>) env.getArg2();
             clientUI.showFileList(files);
+        } else if (env.getCommand().equals("#ftpget")) {
+            saveDownload(env);
         }
 
     }
@@ -148,6 +155,35 @@ public class ChatClient extends AbstractClient {
      */
     public void requestFileList() throws IOException {
         sendToServer(new Envelope("#ftplist", ""));
+    }
+
+    /**
+     * Asks the server for a file. The server replies with a #ftpget Envelope
+     * holding the file contents.
+     *
+     * @param fileName name of the file in the server's uploads folder
+     */
+    public void requestFile(String fileName) throws IOException {
+        sendToServer(new Envelope("#ftpget", fileName));
+    }
+
+    /**
+     * Saves a file sent by the server into the downloads folder.
+     */
+    private void saveDownload(Envelope env) {
+        String fileName = EchoServer.safeFileName(env.getArg1());
+        if (fileName == null || !(env.getArg2() instanceof byte[])) {
+            clientUI.display("Download failed: the server sent no file.");
+            return;
+        }
+        try {
+            DOWNLOAD_FOLDER.mkdirs();
+            File target = new File(DOWNLOAD_FOLDER, fileName);
+            Files.write(target.toPath(), (byte[]) env.getArg2());
+            clientUI.fileDownloaded(target);
+        } catch (IOException e) {
+            clientUI.display("Download failed: " + e.getMessage());
+        }
     }
 
     /**

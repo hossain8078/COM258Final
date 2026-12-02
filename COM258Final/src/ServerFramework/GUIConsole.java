@@ -50,6 +50,8 @@ public class GUIConsole extends JFrame implements ChatIF {
     private DefaultListModel<String> serverFilesModel = new DefaultListModel<>();
     private JList<String> serverFilesList = new JList<>(serverFilesModel);
     private JButton refreshB = new JButton("Refresh");
+    private JButton downloadB = new JButton("Download");
+    private JButton openDownloadsB = new JButton("Open downloads folder");
 
     public GUIConsole(String host, int port) {
         super("COMP 258 Chat & File Transfer");
@@ -164,6 +166,9 @@ public class GUIConsole extends JFrame implements ChatIF {
         server.add(new JScrollPane(serverFilesList), BorderLayout.CENTER);
         JPanel listButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         listButtons.add(refreshB);
+        styleButton(downloadB, GREEN);
+        listButtons.add(downloadB);
+        listButtons.add(openDownloadsB);
         server.add(listButtons, BorderLayout.SOUTH);
         files.add(server, BorderLayout.CENTER);
 
@@ -213,6 +218,17 @@ public class GUIConsole extends JFrame implements ChatIF {
         browseB.addActionListener(e -> browseForFile());
         uploadB.addActionListener(e -> uploadSelectedFile());
         refreshB.addActionListener(e -> refreshFileList());
+        downloadB.addActionListener(e -> downloadSelectedFile());
+        openDownloadsB.addActionListener(e -> openDownloadsFolder());
+        serverFilesList.addListSelectionListener(e -> updateFileButtons());
+        serverFilesList.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2) {  // double-click downloads
+                    downloadSelectedFile();
+                }
+            }
+        });
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -276,10 +292,40 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
     }
 
+    // sends #ftpget for the file picked in the list
+    private void downloadSelectedFile() {
+        String name = serverFilesList.getSelectedValue();
+        if (name == null) {
+            JOptionPane.showMessageDialog(this, "Pick a file from the list first.");
+            return;
+        }
+        if (!connected) {
+            display("Not connected.");
+            return;
+        }
+        try {
+            display("Downloading " + name + "...");
+            client.requestFile(name);
+        } catch (Exception ex) {
+            display("Download failed: " + ex.getMessage());
+        }
+    }
+
+    private void openDownloadsFolder() {
+        File folder = ChatClient.DOWNLOAD_FOLDER;
+        folder.mkdirs();
+        try {
+            Desktop.getDesktop().open(folder);
+        } catch (Exception ex) {
+            display("Downloads are saved in " + folder.getAbsolutePath());
+        }
+    }
+
     // Upload only works when connected and a file has been chosen
     private void updateFileButtons() {
         uploadB.setEnabled(connected && selectedFile != null);
         refreshB.setEnabled(connected);
+        downloadB.setEnabled(connected && serverFilesList.getSelectedValue() != null);
     }
 
     // turns a byte count into text like "12.3 KB"
@@ -359,6 +405,12 @@ public class GUIConsole extends JFrame implements ChatIF {
             }
             serverFilesList.setSelectedValue(selected, true);  // keep selection
         });
+    }
+
+    @Override
+    public void fileDownloaded(File file) {
+        display("Downloaded " + file.getName() + " (" + formatSize(file.length())
+                + ") to " + file.getParentFile().getAbsolutePath());
     }
 
     public void connectToServer(String host, int port, String userName) {

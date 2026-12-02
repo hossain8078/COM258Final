@@ -93,6 +93,8 @@ public class EchoServer extends AbstractServer {
             handleUpload(env, client);
         } else if (env.getCommand().equals("#ftplist")) {
             sendDirectlyToClient(new Envelope("#ftplist", "", getFileList()), client);
+        } else if (env.getCommand().equals("#ftpget")) {
+            handleDownload(env, client);
         }
     }
 
@@ -128,6 +130,25 @@ public class EchoServer extends AbstractServer {
             sendToAllClients(new Envelope("#ftplist", "", getFileList()));
         } catch (IOException e) {
             sendDirectlyToClient("Upload failed: " + e.getMessage(), client);
+        }
+    }
+
+    /**
+     * Sends a file from the uploads folder back to the client. arg1 is the
+     * file name; the reply has the file contents as a byte[] in arg2.
+     */
+    public void handleDownload(Envelope env, ConnectionToClient client) {
+        String fileName = safeFileName(env.getArg1());
+        File file = (fileName == null) ? null : new File(UPLOAD_FOLDER, fileName);
+        if (file == null || !file.isFile()) {
+            sendDirectlyToClient("Download failed: " + env.getArg1() + " is not on the server.", client);
+            return;
+        }
+        try {
+            byte[] data = Files.readAllBytes(file.toPath());
+            sendDirectlyToClient(new Envelope("#ftpget", fileName, data), client);
+        } catch (IOException e) {
+            sendDirectlyToClient("Download failed: " + e.getMessage(), client);
         }
     }
 
