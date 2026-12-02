@@ -17,4 +17,17 @@ public interface ChatIF {
      */
     default void connectionChanged(boolean connected) {
     }
+
+    /**
+     * Called when the server sends the list of files in its uploads folder.
+     * By default the names are just displayed one per line.
+     *
+     * @param files the file names on the server
+     */
+    default void showFileList(java.util.List<String> files) {
+        display("Files on server (" + files.size() + "):");
+        for (String name : files) {
+            display("  " + name);
+        }
+    }
 }

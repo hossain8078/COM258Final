@@ -47,6 +47,9 @@ public class GUIConsole extends JFrame implements ChatIF {
     private JButton uploadB = new JButton("Upload");
     private JLabel selectedFileLB = new JLabel("No file selected");
     private JLabel selectedSizeLB = new JLabel(" ");
+    private DefaultListModel<String> serverFilesModel = new DefaultListModel<>();
+    private JList<String> serverFilesList = new JList<>(serverFilesModel);
+    private JButton refreshB = new JButton("Refresh");
 
     public GUIConsole(String host, int port) {
         super("COMP 258 Chat & File Transfer");
@@ -153,6 +156,17 @@ public class GUIConsole extends JFrame implements ChatIF {
         choose.add(selectedSizeLB);
         files.add(choose, BorderLayout.NORTH);
 
+        // middle part: files stored on the server
+        JPanel server = new JPanel(new BorderLayout(4, 4));
+        server.setBorder(titled("Files on server"));
+        serverFilesList.setFont(BODY_FONT);
+        serverFilesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        server.add(new JScrollPane(serverFilesList), BorderLayout.CENTER);
+        JPanel listButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        listButtons.add(refreshB);
+        server.add(listButtons, BorderLayout.SOUTH);
+        files.add(server, BorderLayout.CENTER);
+
         return files;
     }
 
@@ -198,6 +212,7 @@ public class GUIConsole extends JFrame implements ChatIF {
 
         browseB.addActionListener(e -> browseForFile());
         uploadB.addActionListener(e -> uploadSelectedFile());
+        refreshB.addActionListener(e -> refreshFileList());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -252,9 +267,19 @@ public class GUIConsole extends JFrame implements ChatIF {
         }.execute();
     }
 
+    // sends #ftplist; the answer arrives in showFileList()
+    private void refreshFileList() {
+        try {
+            client.requestFileList();
+        } catch (Exception ex) {
+            display("Could not get the file list: " + ex.getMessage());
+        }
+    }
+
     // Upload only works when connected and a file has been chosen
     private void updateFileButtons() {
         uploadB.setEnabled(connected && selectedFile != null);
+        refreshB.setEnabled(connected);
     }
 
     // turns a byte count into text like "12.3 KB"
@@ -310,6 +335,9 @@ public class GUIConsole extends JFrame implements ChatIF {
             this.connected = connected;
             statusBadge.setText(connected ? " Connected " : " Disconnected ");
             statusBadge.setBackground(connected ? GREEN : RED);
+            if (!connected) {
+                serverFilesModel.clear();
+            }
             connectB.setEnabled(!connected);
             disconnectB.setEnabled(connected);
             hostTxF.setEnabled(!connected);
@@ -321,10 +349,23 @@ public class GUIConsole extends JFrame implements ChatIF {
         });
     }
 
+    @Override
+    public void showFileList(java.util.List<String> files) {
+        SwingUtilities.invokeLater(() -> {
+            String selected = serverFilesList.getSelectedValue();
+            serverFilesModel.clear();
+            for (String name : files) {
+                serverFilesModel.addElement(name);
+            }
+            serverFilesList.setSelectedValue(selected, true);  // keep selection
+        });
+    }
+
     public void connectToServer(String host, int port, String userName) {
         try {
             client = new ChatClient(host, port, this, userName);
             display("Connected to " + host + ":" + port + " as " + userName);
+            client.requestFileList();  // fill the server file list straight away
         } catch (IOException exception) {
             display("Could not connect to " + host + ":" + port
                     + ". Is the server running?");

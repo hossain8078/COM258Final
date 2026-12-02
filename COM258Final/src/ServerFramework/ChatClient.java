@@ -86,6 +86,9 @@ public class ChatClient extends AbstractClient {
                 clientUI.display(users.get(i));
             }
 
+        } else if (env.getCommand().equals("#ftplist")) {
+            ArrayList<String> files = (ArrayList<String>) env.getArg2();
+            clientUI.showFileList(files);
         }
 
     }
@@ -138,6 +141,13 @@ public class ChatClient extends AbstractClient {
         byte[] data = Files.readAllBytes(file.toPath());
         Envelope env = new Envelope("#ftpUpload", file.getName(), data);
         sendToServer(env);
+    }
+
+    /**
+     * Asks the server for the list of files in its uploads folder.
+     */
+    public void requestFileList() throws IOException {
+        sendToServer(new Envelope("#ftplist", ""));
     }
 
     /**

@@ -91,6 +91,8 @@ public class EchoServer extends AbstractServer {
 
         } else if (env.getCommand().equals("#ftpUpload")) {
             handleUpload(env, client);
+        } else if (env.getCommand().equals("#ftplist")) {
+            sendDirectlyToClient(new Envelope("#ftplist", "", getFileList()), client);
         }
     }
 
@@ -122,9 +124,28 @@ public class EchoServer extends AbstractServer {
             System.out.println("Saved " + target.getAbsolutePath() + " (" + data.length + " bytes)");
             sendDirectlyToClient("Uploaded " + fileName + " (" + data.length + " bytes)", client);
             sendToAllClients(getUserName(client) + " uploaded " + fileName);
+            // everyone's file list is now out of date, so push the new one
+            sendToAllClients(new Envelope("#ftplist", "", getFileList()));
         } catch (IOException e) {
             sendDirectlyToClient("Upload failed: " + e.getMessage(), client);
         }
+    }
+
+    /**
+     * Returns the names of the files in the uploads folder, sorted A-Z.
+     */
+    public ArrayList<String> getFileList() {
+        ArrayList<String> names = new ArrayList<>();
+        File[] files = UPLOAD_FOLDER.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile()) {
+                    names.add(f.getName());
+                }
+            }
+        }
+        java.util.Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        return names;
     }
 
     /**
