@@ -47,4 +47,20 @@ public class Envelope implements Serializable {
         this.arg2 = arg2;
     }
 
+    // Shows a short summary in the server log instead of a memory address
+    @Override
+    public String toString() {
+        String data;
+        if (arg2 == null) {
+            data = "";
+        } else if (arg2 instanceof byte[]) {
+            data = ", " + ((byte[]) arg2).length + " bytes";
+        } else if (arg2 instanceof java.util.List) {
+            data = ", " + ((java.util.List<?>) arg2).size() + " items";
+        } else {
+            data = ", " + arg2;
+        }
+        return "Envelope[" + command + (arg1 == null ? "" : ", " + arg1) + data + "]";
+    }
+
 }

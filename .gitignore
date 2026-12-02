@@ -1,0 +1,20 @@
+# Compiled files
+*.class
+build/
+out/
+bin/
+dist/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+nbproject/private/
+
+# Files created when the app runs
+uploads/
+downloads/
+
+# OS files
+.DS_Store
+Thumbs.db
