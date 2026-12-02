@@ -90,6 +90,12 @@ public class ChatClient extends AbstractClient {
      */
     public void handleMessageFromClientUI(String message) {
 
+        // ignore empty messages (charAt(0) would crash on "")
+        if (message == null || message.trim().isEmpty()) {
+            return;
+        }
+        message = message.trim();
+
         if (message.charAt(0) == '#') {
 
             handleClientCommand(message);
@@ -134,20 +140,26 @@ public class ChatClient extends AbstractClient {
             } catch (IOException e) {
             };
 
-        } else if (message.indexOf("#setHost") > 0) {
+        } else if (message.indexOf("#setHost") == 0) {
 
             if (isConnected()) {
                 clientUI.display("Cannot change host while connected");
             } else {
-                setHost(message.substring(8, message.length()));
+                setHost(message.substring(8).trim());
+                clientUI.display("Host set to " + getHost());
             }
 
-        } else if (message.indexOf("#setPort") > 0) {
+        } else if (message.indexOf("#setPort") == 0) {
 
             if (isConnected()) {
                 clientUI.display("Cannot change port while connected");
             } else {
-                setPort(Integer.parseInt(message.substring(8, message.length())));
+                try {
+                    setPort(Integer.parseInt(message.substring(8).trim()));
+                    clientUI.display("Port set to " + getPort());
+                } catch (NumberFormatException e) {
+                    clientUI.display("Port must be a number");
+                }
             }
 
         } else if (message.equals("#login")) {
@@ -167,6 +179,10 @@ public class ChatClient extends AbstractClient {
             Envelope env = null;
 
             if (message.indexOf("#join") == 0) {
+                if (message.indexOf(" ") < 0) {
+                    clientUI.display("Usage: #join <room>");
+                    return;
+                }
                 String command = "join";
                 String arg
                         = message.substring(message.indexOf(" "), message.length());
@@ -175,6 +191,10 @@ public class ChatClient extends AbstractClient {
             } else if (message.indexOf("#pm") == 0) {
                 String command = "pm";
                 String args[] = message.split(" ");
+                if (args.length < 3) {
+                    clientUI.display("Usage: #pm <user> <message>");
+                    return;
+                }
                 String arg1 = args[1];
 
                 env = new Envelope();
@@ -184,6 +204,10 @@ public class ChatClient extends AbstractClient {
                 String arg2 = message.substring(message.indexOf(arg1) + arg1.length(), message.length());
                 env.setArg2(arg2);
             } else if (message.indexOf("#yell") == 0) {
+                if (message.indexOf(" ") < 0) {
+                    clientUI.display("Usage: #yell <message>");
+                    return;
+                }
                 String command = "yell";
                 String arg1 = message.substring(message.indexOf(" "), message.length());
                 arg1 = arg1.trim();
@@ -191,6 +215,12 @@ public class ChatClient extends AbstractClient {
             } else if (message.indexOf("#who") == 0) {
                 env = new Envelope();
                 env.setCommand("who");
+            }
+
+            // unknown command: don't send a null Envelope to the server
+            if (env == null) {
+                clientUI.display("Unknown command: " + message);
+                return;
             }
 
             try {

@@ -43,14 +43,19 @@ public class EchoServer extends AbstractServer {
             Envelope env = (Envelope) msg;
             handleEnvelopeCommand(env, client);
         } else {
-            this.sendToAllClientsInRoom(msg, client);
+            // put the sender's name in front of chat messages
+            String sender = getUserName(client);
+            this.sendToAllClientsInRoom(sender + ": " + msg, client);
         }
     }
 
     public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
         if (env.getCommand().equals("login")) {
             String userName = env.getArg1();
-            userName = userName.trim();
+            userName = (userName == null) ? "" : userName.trim();
+            if (userName.isEmpty()) {
+                userName = "guest" + client.getId();
+            }
             client.setInfo("userName", userName);
             client.setInfo("room", "lobby");
             this.sendToAllClients(userName + " has just joined.");
@@ -62,16 +67,22 @@ public class EchoServer extends AbstractServer {
             String user = env.getArg1();
             String msg = env.getArg2().toString();
 
-            msg = "From: " + client.getInfo("userName") + ":+" + msg;
+            msg = "(private) " + getUserName(client) + ": " + msg.trim();
             this.sendToAClient(msg, user);
         } else if (env.getCommand().equals("yell")) {
-            this.sendToAllClients(client.getInfo("userName") + " yelled:" + env.getArg1());
+            this.sendToAllClients(getUserName(client) + " yelled: " + env.getArg1());
         } else if (env.getCommand().equals("who")) {
             ArrayList<String> users = getUsers();
             env.setArg2(users);
             this.sendDirectlyToClient(env, client);
 
         }
+    }
+
+    // returns the client's user name, or "unknown" if it has not logged in
+    public String getUserName(ConnectionToClient client) {
+        Object name = client.getInfo("userName");
+        return (name == null) ? "unknown" : name.toString();
     }
 
     public void sendDirectlyToClient(Object message, ConnectionToClient client) {
@@ -90,8 +101,10 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
 
             ConnectionToClient c2c = (ConnectionToClient) clientThreadList[i];
-            String user = c2c.getInfo("userName").toString();
-            users.add(user);
+            Object user = c2c.getInfo("userName");
+            if (user != null) {
+                users.add(user.toString());
+            }
 
         }
         return users;
@@ -103,8 +116,8 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String thisUser = target.getInfo("userName").toString();
-                if (thisUser.equals(user)) {
+                Object thisUser = target.getInfo("userName");
+                if (thisUser != null && thisUser.toString().equals(user)) {
                     target.sendToClient(msg);
                 }
             } catch (Exception ex) {
@@ -115,12 +128,18 @@ public class EchoServer extends AbstractServer {
 
     public void sendToAllClientsInRoom(Object msg, ConnectionToClient client) {
         Thread[] clientThreadList = getClientConnections();
-        String room = client.getInfo("room").toString();
+        Object room = client.getInfo("room");
+        if (room == null) {
+            room = "lobby";
+        }
 
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String targetRoom = target.getInfo("room").toString();
+                Object targetRoom = target.getInfo("room");
+                if (targetRoom == null) {
+                    targetRoom = "lobby";
+                }
                 if (targetRoom.equals(room)) {
                     target.sendToClient(msg);
                 }
