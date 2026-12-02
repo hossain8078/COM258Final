@@ -1,5 +1,8 @@
 package ServerFramework;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 public class EchoServer extends AbstractServer {
@@ -9,6 +12,16 @@ public class EchoServer extends AbstractServer {
      * The default port to listen on.
      */
     final public static int DEFAULT_PORT = 5555;
+
+    /**
+     * Folder where uploaded files are stored.
+     */
+    final public static File UPLOAD_FOLDER = new File("uploads");
+
+    /**
+     * Largest file the server accepts (50 MB).
+     */
+    final public static long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
     //Constructors ****************************************************
     /**
@@ -76,7 +89,60 @@ public class EchoServer extends AbstractServer {
             env.setArg2(users);
             this.sendDirectlyToClient(env, client);
 
+        } else if (env.getCommand().equals("#ftpUpload")) {
+            handleUpload(env, client);
         }
+    }
+
+    /**
+     * Saves an uploaded file. arg1 is the file name and arg2 is the file
+     * contents as a byte[]. The file is written into the uploads folder.
+     */
+    public void handleUpload(Envelope env, ConnectionToClient client) {
+        String fileName = safeFileName(env.getArg1());
+        if (fileName == null) {
+            sendDirectlyToClient("Upload failed: invalid file name.", client);
+            return;
+        }
+        if (!(env.getArg2() instanceof byte[])) {
+            sendDirectlyToClient("Upload failed: no file data received.", client);
+            return;
+        }
+
+        byte[] data = (byte[]) env.getArg2();
+        if (data.length > MAX_FILE_SIZE) {
+            sendDirectlyToClient("Upload failed: file is larger than 50 MB.", client);
+            return;
+        }
+
+        try {
+            UPLOAD_FOLDER.mkdirs();
+            File target = new File(UPLOAD_FOLDER, fileName);
+            Files.write(target.toPath(), data);  // rebuild the file from the bytes
+            System.out.println("Saved " + target.getAbsolutePath() + " (" + data.length + " bytes)");
+            sendDirectlyToClient("Uploaded " + fileName + " (" + data.length + " bytes)", client);
+            sendToAllClients(getUserName(client) + " uploaded " + fileName);
+        } catch (IOException e) {
+            sendDirectlyToClient("Upload failed: " + e.getMessage(), client);
+        }
+    }
+
+    /**
+     * Keeps only the plain file name so a client can't write outside the
+     * uploads folder (for example with "../../x"). Returns null if the name is
+     * not usable.
+     */
+    public static String safeFileName(String name) {
+        if (name == null) {
+            return null;
+        }
+        name = name.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1).trim();
+        name = name.replaceAll("[:*?\"<>|]", "_");
+        if (name.isEmpty() || name.equals(".") || name.equals("..")) {
+            return null;
+        }
+        return name;
     }
 
     // returns the client's user name, or "unknown" if it has not logged in

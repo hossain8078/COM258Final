@@ -1,6 +1,7 @@
 package ServerFramework;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 /**
@@ -16,6 +17,12 @@ public class ChatClient extends AbstractClient {
      */
     ChatIF clientUI;
     private String userName;
+
+    /**
+     * Largest file that can be uploaded (50 MB). The whole file is sent in one
+     * Envelope, so this keeps memory use reasonable.
+     */
+    public static final long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
     public String getUserName() {
         return userName;
@@ -108,6 +115,29 @@ public class ChatClient extends AbstractClient {
                 quit();
             }
         }
+    }
+
+    /**
+     * Uploads a file to the server. The file is turned into a byte[] and sent
+     * in an Envelope: command #ftpUpload, arg1 = file name, arg2 = the bytes.
+     *
+     * @param file the local file to upload
+     * @throws IOException if the file can't be read or sent
+     */
+    public void uploadFile(File file) throws IOException {
+        if (file == null || !file.isFile()) {
+            throw new IOException("Please choose a file first.");
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            throw new IOException("File is too big (limit is 50 MB).");
+        }
+        if (!isConnected()) {
+            throw new IOException("Not connected to the server.");
+        }
+
+        byte[] data = Files.readAllBytes(file.toPath());
+        Envelope env = new Envelope("#ftpUpload", file.getName(), data);
+        sendToServer(env);
     }
 
     /**

@@ -15,6 +15,7 @@ import java.io.IOException;
 public class GUIConsole extends JFrame implements ChatIF {
 
     ChatClient client;
+    private boolean connected = false;  // last state reported by connectionChanged
 
     // colours and fonts used across the window
     private static final Color HEADER_BG = new Color(33, 43, 54);
@@ -43,6 +44,7 @@ public class GUIConsole extends JFrame implements ChatIF {
     // file transfer panel
     private File selectedFile;  // the file picked with Browse, kept by the client
     private JButton browseB = new JButton("Browse...");
+    private JButton uploadB = new JButton("Upload");
     private JLabel selectedFileLB = new JLabel("No file selected");
     private JLabel selectedSizeLB = new JLabel(" ");
 
@@ -141,6 +143,8 @@ public class GUIConsole extends JFrame implements ChatIF {
         choose.setBorder(new EmptyBorder(4, 4, 8, 4));
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         buttons.add(browseB);
+        styleButton(uploadB, ACCENT);
+        buttons.add(uploadB);
         choose.add(buttons);
         selectedFileLB.setFont(BODY_FONT.deriveFont(Font.BOLD));
         choose.add(selectedFileLB);
@@ -193,6 +197,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         quitB.addActionListener(e -> quitApp());
 
         browseB.addActionListener(e -> browseForFile());
+        uploadB.addActionListener(e -> uploadSelectedFile());
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -213,7 +218,43 @@ public class GUIConsole extends JFrame implements ChatIF {
             selectedFile = chooser.getSelectedFile();
             selectedFileLB.setText(selectedFile.getName());
             selectedSizeLB.setText(formatSize(selectedFile.length()));
+            updateFileButtons();
         }
+    }
+
+    // sends the selected file in the background so the window doesn't freeze
+    private void uploadSelectedFile() {
+        if (selectedFile == null) {
+            JOptionPane.showMessageDialog(this, "Choose a file with Browse first.");
+            return;
+        }
+        File file = selectedFile;
+        uploadB.setEnabled(false);
+        display("Uploading " + file.getName() + " (" + formatSize(file.length()) + ")...");
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                client.uploadFile(file);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (Exception ex) {
+                    Throwable cause = (ex.getCause() != null) ? ex.getCause() : ex;
+                    display("Upload failed: " + cause.getMessage());
+                }
+                updateFileButtons();
+            }
+        }.execute();
+    }
+
+    // Upload only works when connected and a file has been chosen
+    private void updateFileButtons() {
+        uploadB.setEnabled(connected && selectedFile != null);
     }
 
     // turns a byte count into text like "12.3 KB"
@@ -266,6 +307,7 @@ public class GUIConsole extends JFrame implements ChatIF {
     @Override
     public void connectionChanged(boolean connected) {
         SwingUtilities.invokeLater(() -> {
+            this.connected = connected;
             statusBadge.setText(connected ? " Connected " : " Disconnected ");
             statusBadge.setBackground(connected ? GREEN : RED);
             connectB.setEnabled(!connected);
@@ -275,6 +317,7 @@ public class GUIConsole extends JFrame implements ChatIF {
             userTxF.setEnabled(!connected);
             sendB.setEnabled(connected);
             messageTxF.setEnabled(connected);
+            updateFileButtons();
         });
     }
 
