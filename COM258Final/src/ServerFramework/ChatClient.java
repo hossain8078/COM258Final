@@ -124,7 +124,13 @@ public class ChatClient extends AbstractClient {
     public void connectionClosed() {
 
         System.out.println("Connection closed");
+        clientUI.connectionChanged(false);
 
+    }
+
+    @Override
+    protected void connectionEstablished() {
+        clientUI.connectionChanged(true);
     }
 
     public void handleClientCommand(String message) {
@@ -236,6 +242,8 @@ public class ChatClient extends AbstractClient {
     @Override
     protected void connectionException(Exception exception) {
         System.out.println("The connection to the server has been lost. Please try again");
+        clientUI.display("The connection to the server has been lost.");
+        clientUI.connectionChanged(false);
     }
 
 }

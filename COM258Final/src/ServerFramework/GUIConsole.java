@@ -1,102 +1,249 @@
 package ServerFramework;
 
 import javax.swing.*;
-import java.awt.event.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.io.IOException;
 
+/**
+ * Swing client for the chat and file transfer system. The window has a
+ * header with the connection status, a connection bar, a chat panel on the
+ * left and a file transfer panel on the right.
+ */
 public class GUIConsole extends JFrame implements ChatIF {
 
     ChatClient client;
 
-    private JButton closeB = new JButton("Close");
-    private JButton openB = new JButton("Open");
-    private JButton sendB = new JButton("Send");
+    // colours and fonts used across the window
+    private static final Color HEADER_BG = new Color(33, 43, 54);
+    private static final Color ACCENT = new Color(0, 120, 212);
+    private static final Color GREEN = new Color(46, 160, 67);
+    private static final Color RED = new Color(207, 34, 46);
+    private static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 18);
+    private static final Font BODY_FONT = new Font("SansSerif", Font.PLAIN, 13);
+
+    // header
+    private JLabel statusBadge = new JLabel(" Disconnected ");
+
+    // connection bar
+    private JTextField hostTxF = new JTextField("127.0.0.1", 10);
+    private JTextField portTxF = new JTextField("5555", 5);
+    private JTextField userTxF = new JTextField("", 10);
+    private JButton connectB = new JButton("Connect");
+    private JButton disconnectB = new JButton("Disconnect");
     private JButton quitB = new JButton("Quit");
-    private JTextField portTxF = new JTextField("5555");
-    private JTextField hostTxF = new JTextField("127.0.0.1");
-    private JTextField userTxF = new JTextField("        ");
-    private JTextField messageTxF = new JTextField("");
-    private JLabel portLB = new JLabel("Port: ", JLabel.RIGHT);
-    private JLabel hostLB = new JLabel("Host: ", JLabel.RIGHT);
-    private JLabel userLB = new JLabel("User Name: ", JLabel.RIGHT);
-    private JLabel messageLB = new JLabel("Message: ", JLabel.RIGHT);
+
+    // chat panel
     private JTextArea messageList = new JTextArea();
+    private JTextField messageTxF = new JTextField();
+    private JButton sendB = new JButton("Send");
 
     public GUIConsole(String host, int port) {
-        super("Simple Chat GUI");
+        super("COMP 258 Chat & File Transfer");
 
-        setSize(300, 400);
-        setLayout(new BorderLayout(5, 5));
+        hostTxF.setText(host);
+        portTxF.setText(String.valueOf(port));
 
-        JPanel bottom = new JPanel();
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        setSize(950, 600);
+        setMinimumSize(new Dimension(800, 500));
+        setLocationRelativeTo(null);
 
-        add("Center", messageList);
-        add("South", bottom);
+        JPanel root = new JPanel(new BorderLayout());
+        root.add(buildHeader(), BorderLayout.NORTH);
 
-        bottom.setLayout(new GridLayout(6, 2, 5, 5));
-        bottom.add(hostLB);
-        bottom.add(hostTxF);
-        bottom.add(portLB);
-        bottom.add(portTxF);
+        JPanel center = new JPanel(new BorderLayout(10, 10));
+        center.setBorder(new EmptyBorder(10, 10, 10, 10));
+        center.add(buildConnectionBar(), BorderLayout.NORTH);
 
-        bottom.add(userLB);
-        bottom.add(userTxF);
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+                buildChatPanel(), buildFilePanel());
+        split.setResizeWeight(0.6);
+        split.setBorder(null);
+        center.add(split, BorderLayout.CENTER);
 
-        bottom.add(messageLB);
-        bottom.add(messageTxF);
-        bottom.add(openB);
-        bottom.add(sendB);
-        bottom.add(closeB);
-        bottom.add(quitB);
+        root.add(center, BorderLayout.CENTER);
+        setContentPane(root);
+
+        addEventHandlers();
+        connectionChanged(false);
         setVisible(true);
-
-        //All event handlers here
-        sendB.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                send(messageTxF.getText());
-            }
-        });
-
-        //All event handlers here
-        openB.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                if (client != null && client.isConnected()) {
-                    display("You are already connected\n");
-                } else {
-                    String host = hostTxF.getText();
-                    int port = Integer.parseInt(portTxF.getText());
-                    String userName = userTxF.getText();
-                    System.out.println("User Name as of OpenB:" + userName);
-
-                    connectToServer(host, port, userName);
-                }
-            }
-        });
-
     }
 
+    //Layout ************************************************************
+    private JPanel buildHeader() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(HEADER_BG);
+        header.setBorder(new EmptyBorder(12, 16, 12, 16));
+
+        JLabel title = new JLabel("COMP 258 Chat & File Transfer");
+        title.setFont(TITLE_FONT);
+        title.setForeground(Color.WHITE);
+        header.add(title, BorderLayout.WEST);
+
+        statusBadge.setOpaque(true);
+        statusBadge.setForeground(Color.WHITE);
+        statusBadge.setFont(BODY_FONT.deriveFont(Font.BOLD));
+        statusBadge.setBorder(new EmptyBorder(4, 10, 4, 10));
+        header.add(statusBadge, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel buildConnectionBar() {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        bar.setBorder(titled("Connection"));
+        bar.add(new JLabel("Host:"));
+        bar.add(hostTxF);
+        bar.add(new JLabel("Port:"));
+        bar.add(portTxF);
+        bar.add(new JLabel("User Name:"));
+        bar.add(userTxF);
+        styleButton(connectB, ACCENT);
+        bar.add(connectB);
+        bar.add(disconnectB);
+        bar.add(quitB);
+        return bar;
+    }
+
+    private JPanel buildChatPanel() {
+        JPanel chat = new JPanel(new BorderLayout(5, 5));
+        chat.setBorder(titled("Chat"));
+
+        messageList.setEditable(false);
+        messageList.setLineWrap(true);
+        messageList.setWrapStyleWord(true);
+        messageList.setFont(BODY_FONT);
+        chat.add(new JScrollPane(messageList), BorderLayout.CENTER);
+
+        JPanel sendRow = new JPanel(new BorderLayout(5, 5));
+        sendRow.add(messageTxF, BorderLayout.CENTER);
+        styleButton(sendB, ACCENT);
+        sendRow.add(sendB, BorderLayout.EAST);
+        chat.add(sendRow, BorderLayout.SOUTH);
+        return chat;
+    }
+
+    private JPanel buildFilePanel() {
+        JPanel files = new JPanel(new BorderLayout(5, 5));
+        files.setBorder(titled("File Transfer"));
+        files.setMinimumSize(new Dimension(300, 200));
+        return files;
+    }
+
+    private TitledBorder titled(String text) {
+        TitledBorder border = BorderFactory.createTitledBorder(text);
+        border.setTitleFont(BODY_FONT.deriveFont(Font.BOLD));
+        return border;
+    }
+
+    private void styleButton(JButton b, Color color) {
+        b.setBackground(color);
+        b.setForeground(Color.WHITE);
+        b.setOpaque(true);
+        b.setFocusPainted(false);
+    }
+
+    //Event handlers ****************************************************
+    private void addEventHandlers() {
+        sendB.addActionListener(e -> sendFromField());
+        messageTxF.addActionListener(e -> sendFromField()); // Enter key sends
+
+        connectB.addActionListener(e -> {
+            String userName = userTxF.getText().trim();
+            if (userName.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please enter a user name.");
+                return;
+            }
+            try {
+                int port = Integer.parseInt(portTxF.getText().trim());
+                connectToServer(hostTxF.getText().trim(), port, userName);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Port must be a number.");
+            }
+        });
+
+        disconnectB.addActionListener(e -> {
+            if (client != null && client.isConnected()) {
+                client.handleMessageFromClientUI("#logoff");
+            }
+        });
+
+        quitB.addActionListener(e -> quitApp());
+
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                quitApp();
+            }
+        });
+    }
+
+    private void sendFromField() {
+        String text = messageTxF.getText();
+        if (text.trim().isEmpty()) {
+            return;
+        }
+        send(text);
+        messageTxF.setText("");
+    }
+
+    private void quitApp() {
+        try {
+            if (client != null && client.isConnected()) {
+                client.closeConnection();
+            }
+        } catch (IOException ex) {
+        }
+        dispose();
+        System.exit(0);
+    }
+
+    //ChatIF methods ****************************************************
     public void send(String message) {
+        if (client == null || !client.isConnected()) {
+            display("Not connected. Press Connect first.");
+            return;
+        }
         client.handleMessageFromClientUI(message);
     }
 
     public void display(String message) {
-        messageList.insert(message + "\n", 0);
+        // messages come from the client thread, so update Swing on the EDT
+        SwingUtilities.invokeLater(() -> {
+            messageList.append(message + "\n");
+            messageList.setCaretPosition(messageList.getDocument().getLength());
+        });
+    }
+
+    @Override
+    public void connectionChanged(boolean connected) {
+        SwingUtilities.invokeLater(() -> {
+            statusBadge.setText(connected ? " Connected " : " Disconnected ");
+            statusBadge.setBackground(connected ? GREEN : RED);
+            connectB.setEnabled(!connected);
+            disconnectB.setEnabled(connected);
+            hostTxF.setEnabled(!connected);
+            portTxF.setEnabled(!connected);
+            userTxF.setEnabled(!connected);
+            sendB.setEnabled(connected);
+            messageTxF.setEnabled(connected);
+        });
     }
 
     public void connectToServer(String host, int port, String userName) {
         try {
-            System.out.println("User Name as of C2Server:" + userName);
             client = new ChatClient(host, port, this, userName);
+            display("Connected to " + host + ":" + port + " as " + userName);
         } catch (IOException exception) {
-            System.out.println("Error: Can't setup connection!!!!"
-                    + " Terminating client.");
-            System.exit(1);
+            display("Could not connect to " + host + ":" + port
+                    + ". Is the server running?");
+            connectionChanged(false);
         }
     }
 
     //Test driver
     public static void main(String[] args) {
-        GUIConsole gui = new GUIConsole("127.0.0.1", 5555);
+        SwingUtilities.invokeLater(() -> new GUIConsole("127.0.0.1", 5555));
     }
 }
