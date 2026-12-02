@@ -4,6 +4,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 
 /**
@@ -38,6 +39,12 @@ public class GUIConsole extends JFrame implements ChatIF {
     private JTextArea messageList = new JTextArea();
     private JTextField messageTxF = new JTextField();
     private JButton sendB = new JButton("Send");
+
+    // file transfer panel
+    private File selectedFile;  // the file picked with Browse, kept by the client
+    private JButton browseB = new JButton("Browse...");
+    private JLabel selectedFileLB = new JLabel("No file selected");
+    private JLabel selectedSizeLB = new JLabel(" ");
 
     public GUIConsole(String host, int port) {
         super("COMP 258 Chat & File Transfer");
@@ -128,6 +135,20 @@ public class GUIConsole extends JFrame implements ChatIF {
         JPanel files = new JPanel(new BorderLayout(5, 5));
         files.setBorder(titled("File Transfer"));
         files.setMinimumSize(new Dimension(300, 200));
+
+        // top part: choose a local file
+        JPanel choose = new JPanel(new GridLayout(0, 1, 4, 4));
+        choose.setBorder(new EmptyBorder(4, 4, 8, 4));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        buttons.add(browseB);
+        choose.add(buttons);
+        selectedFileLB.setFont(BODY_FONT.deriveFont(Font.BOLD));
+        choose.add(selectedFileLB);
+        selectedSizeLB.setFont(BODY_FONT);
+        selectedSizeLB.setForeground(Color.GRAY);
+        choose.add(selectedSizeLB);
+        files.add(choose, BorderLayout.NORTH);
+
         return files;
     }
 
@@ -171,12 +192,38 @@ public class GUIConsole extends JFrame implements ChatIF {
 
         quitB.addActionListener(e -> quitApp());
 
+        browseB.addActionListener(e -> browseForFile());
+
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
                 quitApp();
             }
         });
+    }
+
+    // opens a JFileChooser and remembers the chosen file
+    private void browseForFile() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Choose a file to upload");
+        if (selectedFile != null) {
+            chooser.setCurrentDirectory(selectedFile.getParentFile());
+        }
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            selectedFile = chooser.getSelectedFile();
+            selectedFileLB.setText(selectedFile.getName());
+            selectedSizeLB.setText(formatSize(selectedFile.length()));
+        }
+    }
+
+    // turns a byte count into text like "12.3 KB"
+    static String formatSize(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " bytes";
+        } else if (bytes < 1024 * 1024) {
+            return String.format("%.1f KB", bytes / 1024.0);
+        }
+        return String.format("%.1f MB", bytes / (1024.0 * 1024));
     }
 
     private void sendFromField() {
