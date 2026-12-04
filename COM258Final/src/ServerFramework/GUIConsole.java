@@ -196,14 +196,14 @@ public class GUIConsole extends JFrame implements ChatIF {
         connectB.addActionListener(e -> {
             String userName = userTxF.getText().trim();
             if (userName.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a user name");
+                JOptionPane.showMessageDialog(this, "Please enter a user name, user name cannot be empty.");
                 return;
             }
             try {
                 int port = Integer.parseInt(portTxF.getText().trim());
                 connectToServer(hostTxF.getText().trim(), port, userName);
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Port must be a number");
+                JOptionPane.showMessageDialog(this, "Invalid port number.\nPlease enter a numeric value between 1 and 65535.");
             }
         });
 
@@ -276,7 +276,7 @@ public class GUIConsole extends JFrame implements ChatIF {
                     get();
                 } catch (Exception ex) {
                     Throwable cause = (ex.getCause() != null) ? ex.getCause() : ex;
-                    display("Upload failed: " + cause.getMessage());
+                    display("Upload failed. Please check your connection and try again. " + cause.getMessage());
                 }
                 updateFileButtons();
             }
@@ -288,7 +288,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         try {
             client.requestFileList();
         } catch (Exception ex) {
-            display("Could not get the file list: " + ex.getMessage());
+            display("Unable to retrieve server files. " + ex.getMessage());
         }
     }
 
@@ -307,7 +307,7 @@ public class GUIConsole extends JFrame implements ChatIF {
             display("Downloading " + name + "...");
             client.requestFile(name);
         } catch (Exception ex) {
-            display("Download failed: " + ex.getMessage());
+            display("Download failed: The selected file could not be downloaded. " + ex.getMessage());
         }
     }
 
@@ -361,7 +361,7 @@ public class GUIConsole extends JFrame implements ChatIF {
     //ChatIF methods ****************************************************
     public void send(String message) {
         if (client == null || !client.isConnected()) {
-            display("Not connected. Press Connect first.");
+            display("Message not sent. No active connection. ");
             return;
         }
         client.handleMessageFromClientUI(message);
