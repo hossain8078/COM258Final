@@ -196,14 +196,14 @@ public class GUIConsole extends JFrame implements ChatIF {
         connectB.addActionListener(e -> {
             String userName = userTxF.getText().trim();
             if (userName.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a user name.");
+                JOptionPane.showMessageDialog(this, "Please enter a user name");
                 return;
             }
             try {
                 int port = Integer.parseInt(portTxF.getText().trim());
                 connectToServer(hostTxF.getText().trim(), port, userName);
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Port must be a number.");
+                JOptionPane.showMessageDialog(this, "Port must be a number");
             }
         });
 
