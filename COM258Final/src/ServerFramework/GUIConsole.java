@@ -158,7 +158,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         choose.add(selectedSizeLB);
         files.add(choose, BorderLayout.NORTH);
 
-        // middle part: files stored on the server
+        // Middle part: files stored on the server
         JPanel server = new JPanel(new BorderLayout(4, 4));
         server.setBorder(titled("Files on server"));
         serverFilesList.setFont(BODY_FONT);
@@ -188,7 +188,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         b.setFocusPainted(false);
     }
 
-    //Event handlers ****************************************************
+    // Event handlers ****************************************************
     private void addEventHandlers() {
         sendB.addActionListener(e -> sendFromField());
         messageTxF.addActionListener(e -> sendFromField()); // Enter key sends
@@ -238,7 +238,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         });
     }
 
-    // opens a JFileChooser and remembers the chosen file
+    // Opens a JFileChooser and remembers the chosen file
     private void browseForFile() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Choose a file to upload");
@@ -253,7 +253,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
     }
 
-    // sends the selected file in the background so the window doesn't freeze
+    // Sends the selected file in the background so the window doesn't freeze
     private void uploadSelectedFile() {
         if (selectedFile == null) {
             JOptionPane.showMessageDialog(this, "Choose a file with Browse first.");
@@ -283,7 +283,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         }.execute();
     }
 
-    // sends #ftplist; the answer arrives in showFileList()
+    // Sends #ftplist; the answer arrives in showFileList()
     private void refreshFileList() {
         try {
             client.requestFileList();
@@ -292,7 +292,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
     }
 
-    // sends #ftpget for the file picked in the list
+    // Sends #ftpget for the file picked in the list
     private void downloadSelectedFile() {
         String name = serverFilesList.getSelectedValue();
         if (name == null) {
@@ -328,7 +328,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         downloadB.setEnabled(connected && serverFilesList.getSelectedValue() != null);
     }
 
-    // turns a byte count into text like "12.3 KB"
+    // Turns a byte count into text like "12.3 KB"
     static String formatSize(long bytes) {
         if (bytes < 1024) {
             return bytes + " bytes";
@@ -358,7 +358,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         System.exit(0);
     }
 
-    //ChatIF methods ****************************************************
+    // ChatIF methods ****************************************************
     public void send(String message) {
         if (client == null || !client.isConnected()) {
             display("Message not sent. No active connection. ");
@@ -425,7 +425,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
     }
 
-    //Test driver
+    // Test driver
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new GUIConsole("127.0.0.1", 5555));
     }
