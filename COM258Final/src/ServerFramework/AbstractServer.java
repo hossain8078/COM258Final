@@ -6,7 +6,7 @@ import java.io.*;
 public abstract class AbstractServer implements Runnable {
 
     /**
-     * The server socket: listens for clients who want to connect.
+     * The server socket: listens for clients who want to connect
      */
     private ServerSocket serverSocket = null;
 
