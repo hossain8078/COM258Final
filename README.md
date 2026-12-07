@@ -2,7 +2,7 @@
 
 This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi-user chat application written in Java, built on top of a client-server framework based on the OCSF (Object Client-Server Framework) design. One server accepts many clients over TCP, and users can chat in rooms, send private messages, broadcast to everyone and see who is online.
 
-https://gitdiagram.com/hossain8078/com258final
+[![Architecture diagram of hossain8078/com258final](https://gitdiagram.com/hossain8078/com258final/diagram.png)](https://gitdiagram.com/hossain8078/com258final?utm_source=readme&utm_medium=picture)
 
 ## Features
 
