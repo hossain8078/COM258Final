@@ -113,6 +113,30 @@ sequenceDiagram
     S->>O: sendToAllClientsInRoom (same room only)
 ```
 
+### Git History
+
+How the project has grown commit by commit on the `main` branch.
+
+```mermaid
+%%{init: {'gitGraph': {'mainBranchName': 'main'}}}%%
+gitGraph
+    commit id: "39db4c5" tag: "Dec 1" type: HIGHLIGHT
+    commit id: "693d651"
+    commit id: "f604c94"
+    commit id: "735d5ff"
+    commit id: "1ca1772"
+    commit id: "f370aa6" tag: "Dec 6"
+```
+
+| Commit | Date | What changed |
+|---|---|---|
+| `39db4c5` | Dec 1, 2026 | Initial commit: added the base ServerFramework project files |
+| `693d651` | Dec 6, 2026 | Formatting, comments and indentation |
+| `f604c94` | Dec 6, 2026 | Line gap and spacing fixes |
+| `735d5ff` | Dec 6, 2026 | Removed the template header from AbstractServer |
+| `1ca1772` | Dec 6, 2026 | Fixed line endings and cleaned up file headers |
+| `f370aa6` | Dec 6, 2026 | Added this README |
+
 ## Requirements
 
 - Java JDK 8 or newer
