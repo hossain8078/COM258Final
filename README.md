@@ -15,6 +15,9 @@ This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi
 - **Two clients**: a console client and a Swing GUI client, both sharing the same `ChatClient` logic through the `ChatIF` interface
 - **Command messages**: commands travel to the server as serializable `Envelope` objects
 
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/hossain8078/com258final?utm_source=readme&utm_medium=badge)
+
 ## Repo Map
 
 ```
