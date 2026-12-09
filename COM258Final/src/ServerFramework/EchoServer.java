@@ -1,5 +1,8 @@
 package ServerFramework;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 public class EchoServer extends AbstractServer {
@@ -10,6 +13,21 @@ public class EchoServer extends AbstractServer {
      */
     final public static int DEFAULT_PORT = 5555;
 
+    /**
+     * Folder (relative to where the server is started) that holds uploaded files.
+     */
+    final public static String UPLOAD_FOLDER = "uploads";
+
+    /**
+     * Largest file the server will accept (50 MB). The whole file travels in
+     * one Envelope, so it has to fit in memory on both sides.
+     */
+    final public static int MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+    //Instance variables **********************************************
+
+    private final File uploadDir;
+
     //Constructors ****************************************************
     /**
      * Constructs an instance of the echo server.
@@ -19,6 +37,12 @@ public class EchoServer extends AbstractServer {
     public EchoServer(int port) {
 
         super(port);
+
+        uploadDir = new File(UPLOAD_FOLDER);
+        if (!uploadDir.exists() && !uploadDir.mkdirs()) {
+            System.out.println("ERROR - Could not create folder " + uploadDir.getAbsolutePath());
+        }
+        System.out.println("Uploaded files are stored in " + uploadDir.getAbsolutePath());
 
         try {
             this.listen(); //Start listening for connections
@@ -42,37 +66,118 @@ public class EchoServer extends AbstractServer {
 
             Envelope env = (Envelope) msg;
             handleEnvelopeCommand(env, client);
-        } else {
-            this.sendToAllClientsInRoom(msg, client);
+        } else if (msg != null) {
+            String userName = String.valueOf(client.getInfo("userName"));
+            this.sendToAllClientsInRoom(userName + ": " + msg, client);
         }
     }
 
     public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
-        if (env.getCommand().equals("login")) {
+        String command = env.getCommand();
+        if (command == null) {
+            return;
+        }
+
+        if (command.equals("login")) {
             String userName = env.getArg1();
-            userName = userName.trim();
+            userName = (userName == null) ? "" : userName.trim();
+            if (userName.isEmpty()) {
+                userName = "guest";
+            }
             client.setInfo("userName", userName);
             client.setInfo("room", "lobby");
             this.sendToAllClients(userName + " has just joined.");
-        } else if (env.getCommand().equals("join")) {
+        } else if (command.equals("join")) {
             client.setInfo("room", env.getArg1());
             this.sendDirectlyToClient("You are now in " + env.getArg1(), client);
 
-        } else if (env.getCommand().equals("pm")) {
+        } else if (command.equals("pm")) {
             String user = env.getArg1();
             String msg = env.getArg2().toString();
 
-            msg = "From: " + client.getInfo("userName") + ":+" + msg;
+            msg = "From " + client.getInfo("userName") + ": " + msg.trim();
             this.sendToAClient(msg, user);
-        } else if (env.getCommand().equals("yell")) {
-            this.sendToAllClients(client.getInfo("userName") + " yelled:" + env.getArg1());
-        } else if (env.getCommand().equals("who")) {
+        } else if (command.equals("yell")) {
+            this.sendToAllClients(client.getInfo("userName") + " yelled: " + env.getArg1());
+        } else if (command.equals("who")) {
             ArrayList<String> users = getUsers();
             env.setArg2(users);
             this.sendDirectlyToClient(env, client);
 
+        } else if (command.equals("#ftpUpload")) {
+            handleUpload(env, client);
+
         }
     }
+
+    // File transfer ***************************************************
+
+    /**
+     * #ftpUpload: arg1 = file name, arg2 = the file contents as a byte[].
+     * Rebuilds the file inside the uploads folder.
+     */
+    private void handleUpload(Envelope env, ConnectionToClient client) {
+        String fileName = safeFileName(env.getArg1());
+        if (fileName == null) {
+            sendDirectlyToClient("Upload failed: invalid file name.", client);
+            return;
+        }
+        if (!(env.getArg2() instanceof byte[])) {
+            sendDirectlyToClient("Upload failed: no file data received.", client);
+            return;
+        }
+
+        byte[] data = (byte[]) env.getArg2();
+        if (data.length > MAX_FILE_SIZE) {
+            sendDirectlyToClient("Upload failed: " + fileName + " is larger than 50 MB.", client);
+            return;
+        }
+
+        File target = new File(uploadDir, fileName);
+        try {
+            Files.write(target.toPath(), data); // creates or overwrites the file
+        } catch (IOException ex) {
+            System.out.println("ERROR - Could not save " + target + ": " + ex.getMessage());
+            sendDirectlyToClient("Upload failed: the server could not save " + fileName + ".", client);
+            return;
+        }
+
+        System.out.println("Saved " + target.getAbsolutePath() + " (" + data.length + " bytes)");
+        sendDirectlyToClient("Upload complete: " + fileName + " (" + formatSize(data.length) + ")", client);
+
+        // Tell everyone a new file is available
+        sendToAllClients(client.getInfo("userName") + " uploaded " + fileName);
+    }
+
+    /**
+     * Keeps only the last part of a file name so a client cannot send a name
+     * like "../../secret.txt" and read or write outside the uploads folder.
+     * Returns null if nothing usable is left.
+     */
+    public static String safeFileName(String name) {
+        if (name == null) {
+            return null;
+        }
+        name = name.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        name = name.substring(slash + 1);
+        name = name.replaceAll("[:*?\"<>|]", "_");
+        if (name.isEmpty() || name.equals(".") || name.equals("..")) {
+            return null;
+        }
+        return name;
+    }
+
+    public static String formatSize(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        } else if (bytes < 1024 * 1024) {
+            return String.format("%.1f KB", bytes / 1024.0);
+        }
+        return String.format("%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    // Sending helpers *************************************************
 
     public void sendDirectlyToClient(Object message, ConnectionToClient client) {
         try {
@@ -90,8 +195,10 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
 
             ConnectionToClient c2c = (ConnectionToClient) clientThreadList[i];
-            String user = c2c.getInfo("userName").toString();
-            users.add(user);
+            Object user = c2c.getInfo("userName");
+            if (user != null) {
+                users.add(user.toString());
+            }
 
         }
         return users;
@@ -103,8 +210,8 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String thisUser = target.getInfo("userName").toString();
-                if (thisUser.equals(user)) {
+                Object thisUser = target.getInfo("userName");
+                if (thisUser != null && thisUser.toString().equals(user)) {
                     target.sendToClient(msg);
                 }
             } catch (Exception ex) {
@@ -115,12 +222,12 @@ public class EchoServer extends AbstractServer {
 
     public void sendToAllClientsInRoom(Object msg, ConnectionToClient client) {
         Thread[] clientThreadList = getClientConnections();
-        String room = client.getInfo("room").toString();
+        String room = String.valueOf(client.getInfo("room"));
 
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String targetRoom = target.getInfo("room").toString();
+                String targetRoom = String.valueOf(target.getInfo("room"));
                 if (targetRoom.equals(room)) {
                     target.sendToClient(msg);
                 }
@@ -156,36 +263,37 @@ public class EchoServer extends AbstractServer {
      * argument is entered.
      */
     public static void main(String[] args) {
-        int port = 0; //Port to listen on
-
-        port = DEFAULT_PORT; //Set port to 5555
-
-        EchoServer sv = new EchoServer(port);
+        int port = DEFAULT_PORT;
 
         try {
-            sv.listen(); //Start listening for connections
+            port = Integer.parseInt(args[0]);
         } catch (Exception ex) {
-            System.out.println("ERROR - Could not listen for clients!");
+            port = DEFAULT_PORT; //Set port to 5555
         }
+
+        EchoServer sv = new EchoServer(port);
 
     }
 
     protected void clientConnected(ConnectionToClient client) {
 
+        // Defaults so a client that never sends "login" can still chat
+        client.setInfo("userName", "guest");
+        client.setInfo("room", "lobby");
         System.out.println("<Client Connected:" + client + ">");
 
     }
 
     protected void clientDisconnected(ConnectionToClient client) {
 
-        System.out.println("<Client disconected:" + client + ">");
+        System.out.println("<Client disconnected:" + client + ">");
 
     }
 
     synchronized protected void clientException(
             ConnectionToClient client, Throwable exception) {
 
-        System.out.println("<Client disconected:" + client + " was removed from session>");
+        System.out.println("<Client disconnected:" + client + " was removed from session>");
     }
 
 }

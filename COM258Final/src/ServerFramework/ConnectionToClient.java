@@ -86,12 +86,17 @@ public class ConnectionToClient extends Thread {
      * @param msg the message to be sent.
      * @exception IOException if an I/O error occur when sending the message.
      */
-    final public void sendToClient(Object msg) throws IOException {
+    final synchronized public void sendToClient(Object msg) throws IOException {
         if (clientSocket == null || output == null) {
             throw new SocketException("socket does not exist");
         }
 
+        // synchronized: several server threads (a broadcast and a file
+        // download, say) may write to this same client at once.
+        // reset(): see AbstractClient.sendToServer.
+        output.reset();
         output.writeObject(msg);
+        output.flush();
     }
 
     /**
