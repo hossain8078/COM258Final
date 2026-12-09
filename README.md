@@ -380,4 +380,9 @@ Each client's user name and room are stored on its `ConnectionToClient` using `s
 
 The framework classes (`AbstractServer`, `AbstractClient`, `ConnectionToClient`) were provided as course starter code and follow the OCSF design by Lethbridge and Laganière (*Object-Oriented Software Engineering*).
 
-**Author:** Md Alamgir Hossain
+**Authors:**
+
+| Name | GitHub | Part |
+|---|---|---|
+| Md Alamgir Hossain | [@hossain8078](https://github.com/hossain8078) | Framework fixes, bug fixes, new GUI, Browse and file upload (`#ftpUpload`), GitHub Actions build, README |
+| Md Moksudul Haque | [@sufal2013](https://github.com/sufal2013) | File list (`#ftplist`), file download (`#ftpget`), console commands, pull request reviews |
