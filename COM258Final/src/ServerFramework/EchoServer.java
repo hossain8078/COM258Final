@@ -1,5 +1,8 @@
 package ServerFramework;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 public class EchoServer extends AbstractServer {
@@ -10,6 +13,21 @@ public class EchoServer extends AbstractServer {
      */
     final public static int DEFAULT_PORT = 5555;
 
+    /**
+     * Folder (relative to where the server is started) that holds uploaded files.
+     */
+    final public static String UPLOAD_FOLDER = "uploads";
+
+    /**
+     * Largest file the server will accept (50 MB). The whole file travels in
+     * one Envelope, so it has to fit in memory on both sides.
+     */
+    final public static int MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+    //Instance variables **********************************************
+
+    private final File uploadDir;
+
     //Constructors ****************************************************
     /**
      * Constructs an instance of the echo server.
@@ -19,6 +37,12 @@ public class EchoServer extends AbstractServer {
     public EchoServer(int port) {
 
         super(port);
+
+        uploadDir = new File(UPLOAD_FOLDER);
+        if (!uploadDir.exists() && !uploadDir.mkdirs()) {
+            System.out.println("ERROR - Could not create folder " + uploadDir.getAbsolutePath());
+        }
+        System.out.println("Uploaded files are stored in " + uploadDir.getAbsolutePath());
 
         try {
             this.listen(); //Start listening for connections
@@ -80,7 +104,77 @@ public class EchoServer extends AbstractServer {
             env.setArg2(users);
             this.sendDirectlyToClient(env, client);
 
+        } else if (command.equals("#ftpUpload")) {
+            handleUpload(env, client);
+
         }
+    }
+
+    // File transfer ***************************************************
+
+    /**
+     * #ftpUpload: arg1 = file name, arg2 = the file contents as a byte[].
+     * Rebuilds the file inside the uploads folder.
+     */
+    private void handleUpload(Envelope env, ConnectionToClient client) {
+        String fileName = safeFileName(env.getArg1());
+        if (fileName == null) {
+            sendDirectlyToClient("Upload failed: invalid file name.", client);
+            return;
+        }
+        if (!(env.getArg2() instanceof byte[])) {
+            sendDirectlyToClient("Upload failed: no file data received.", client);
+            return;
+        }
+
+        byte[] data = (byte[]) env.getArg2();
+        if (data.length > MAX_FILE_SIZE) {
+            sendDirectlyToClient("Upload failed: " + fileName + " is larger than 50 MB.", client);
+            return;
+        }
+
+        File target = new File(uploadDir, fileName);
+        try {
+            Files.write(target.toPath(), data); // creates or overwrites the file
+        } catch (IOException ex) {
+            System.out.println("ERROR - Could not save " + target + ": " + ex.getMessage());
+            sendDirectlyToClient("Upload failed: the server could not save " + fileName + ".", client);
+            return;
+        }
+
+        System.out.println("Saved " + target.getAbsolutePath() + " (" + data.length + " bytes)");
+        sendDirectlyToClient("Upload complete: " + fileName + " (" + formatSize(data.length) + ")", client);
+
+        // Tell everyone a new file is available
+        sendToAllClients(client.getInfo("userName") + " uploaded " + fileName);
+    }
+
+    /**
+     * Keeps only the last part of a file name so a client cannot send a name
+     * like "../../secret.txt" and read or write outside the uploads folder.
+     * Returns null if nothing usable is left.
+     */
+    public static String safeFileName(String name) {
+        if (name == null) {
+            return null;
+        }
+        name = name.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        name = name.substring(slash + 1);
+        name = name.replaceAll("[:*?\"<>|]", "_");
+        if (name.isEmpty() || name.equals(".") || name.equals("..")) {
+            return null;
+        }
+        return name;
+    }
+
+    public static String formatSize(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        } else if (bytes < 1024 * 1024) {
+            return String.format("%.1f KB", bytes / 1024.0);
+        }
+        return String.format("%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
     // Sending helpers *************************************************

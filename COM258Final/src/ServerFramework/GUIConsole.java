@@ -58,6 +58,7 @@ public class GUIConsole extends JFrame implements ChatIF {
 
     // File transfer controls *******************************************
     private JButton browseB = makeButton("Browse...", NEUTRAL);
+    private JButton uploadB = makeButton("Upload", ACCENT);
     private JLabel selectedFileLB = new JLabel("No file selected");
     private JLabel selectedSizeLB = new JLabel(" ");
 
@@ -207,6 +208,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         JPanel uploadButtons = new JPanel(new GridLayout(1, 2, 6, 0));
         uploadButtons.setOpaque(false);
         uploadButtons.add(browseB);
+        uploadButtons.add(uploadB);
 
         upload.add(fileInfo, BorderLayout.CENTER);
         upload.add(uploadButtons, BorderLayout.SOUTH);
@@ -253,6 +255,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         messageTxF.addActionListener(sendAction);
 
         browseB.addActionListener(e -> browse());
+        uploadB.addActionListener(e -> upload());
     }
 
     private void connectPressed() {
@@ -306,9 +309,42 @@ public class GUIConsole extends JFrame implements ChatIF {
             selectedFile = chooser.getSelectedFile();
             selectedFileLB.setText(selectedFile.getName());
             selectedFileLB.setToolTipText(selectedFile.getAbsolutePath());
-            selectedSizeLB.setText(selectedFile.length() + " bytes  |  " + selectedFile.getParent());
-            setStatus("Selected " + selectedFile.getName() + ".");
+            selectedSizeLB.setText(EchoServer.formatSize(selectedFile.length())
+                    + "  |  " + selectedFile.getParent());
+            setStatus("Selected " + selectedFile.getName() + ". Press Upload to send it to the server.");
+            updateControls(isConnected());
         }
+    }
+
+    /** Sends the selected file to the server in the background. */
+    private void upload() {
+        if (selectedFile == null || !isConnected()) {
+            return;
+        }
+        final File file = selectedFile;
+        uploadB.setEnabled(false);
+        setStatus("Uploading " + file.getName() + "...");
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                client.uploadFile(file);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    setStatus("Sent " + file.getName() + " to the server.");
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    setStatus("Upload failed: " + cause.getMessage());
+                    display("Upload failed: " + cause.getMessage());
+                }
+                updateControls(isConnected());
+            }
+        }.execute();
     }
 
     private void quit() {
@@ -367,6 +403,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         disconnectB.setEnabled(connected);
         sendB.setEnabled(connected);
         messageTxF.setEnabled(connected);
+        uploadB.setEnabled(connected && selectedFile != null);
 
         statusPill.setText(connected ? "●  Connected" : "●  Disconnected");
         statusPill.setBackground(connected ? SUCCESS : DANGER);
