@@ -5,6 +5,7 @@ import javax.swing.border.*;
 import javax.swing.plaf.FontUIResource;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -38,6 +39,8 @@ public class GUIConsole extends JFrame implements ChatIF {
     // Client state *****************************************************
     ChatClient client;
 
+    /** The file chosen with Browse, kept here until it is uploaded. */
+    private File selectedFile;
 
     // Connection controls **********************************************
     private JTextField hostTxF = new JTextField("127.0.0.1", 10);
@@ -53,6 +56,10 @@ public class GUIConsole extends JFrame implements ChatIF {
     private JTextField messageTxF = new JTextField();
     private JButton sendB = makeButton("Send", ACCENT);
 
+    // File transfer controls *******************************************
+    private JButton browseB = makeButton("Browse...", NEUTRAL);
+    private JLabel selectedFileLB = new JLabel("No file selected");
+    private JLabel selectedSizeLB = new JLabel(" ");
 
     // Status bar *******************************************************
     private JLabel statusBar = new JLabel("Enter a host, port and user name, then press Connect.");
@@ -183,9 +190,31 @@ public class GUIConsole extends JFrame implements ChatIF {
 
     private JPanel buildFileCard() {
         JPanel card = card("File Transfer");
-        JLabel comingSoon = new JLabel("Upload and download will go here.");
-        comingSoon.setForeground(MUTED_TEXT);
-        card.add(comingSoon, BorderLayout.CENTER);
+
+        // 1. Upload section
+        JPanel upload = new JPanel(new BorderLayout(8, 4));
+        upload.setOpaque(false);
+        upload.add(sectionLabel("Upload a file"), BorderLayout.NORTH);
+
+        selectedFileLB.setFont(BOLD_FONT);
+        selectedSizeLB.setFont(BASE_FONT.deriveFont(12f));
+        selectedSizeLB.setForeground(MUTED_TEXT);
+        JPanel fileInfo = new JPanel(new GridLayout(2, 1));
+        fileInfo.setOpaque(false);
+        fileInfo.add(selectedFileLB);
+        fileInfo.add(selectedSizeLB);
+
+        JPanel uploadButtons = new JPanel(new GridLayout(1, 2, 6, 0));
+        uploadButtons.setOpaque(false);
+        uploadButtons.add(browseB);
+
+        upload.add(fileInfo, BorderLayout.CENTER);
+        upload.add(uploadButtons, BorderLayout.SOUTH);
+
+        JPanel body = new JPanel(new BorderLayout());
+        body.setOpaque(false);
+        body.add(upload, BorderLayout.NORTH);
+        card.add(body, BorderLayout.CENTER);
         return card;
     }
 
@@ -223,6 +252,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         sendB.addActionListener(sendAction);
         messageTxF.addActionListener(sendAction);
 
+        browseB.addActionListener(e -> browse());
     }
 
     private void connectPressed() {
@@ -265,6 +295,21 @@ public class GUIConsole extends JFrame implements ChatIF {
         }.execute();
     }
 
+    /** Opens a JFileChooser and remembers the chosen file. */
+    private void browse() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Choose a file to upload");
+        if (selectedFile != null) {
+            chooser.setCurrentDirectory(selectedFile.getParentFile());
+        }
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            selectedFile = chooser.getSelectedFile();
+            selectedFileLB.setText(selectedFile.getName());
+            selectedFileLB.setToolTipText(selectedFile.getAbsolutePath());
+            selectedSizeLB.setText(selectedFile.length() + " bytes  |  " + selectedFile.getParent());
+            setStatus("Selected " + selectedFile.getName() + ".");
+        }
+    }
 
     private void quit() {
         if (client != null) {
