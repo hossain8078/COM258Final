@@ -2,7 +2,17 @@ package ServerFramework;
 
 import java.io.Serializable;
 
+/**
+ * An Envelope is the message object that carries a command between the
+ * client and the server.
+ *
+ * command - what to do (e.g. "who", "#ftpUpload", "#ftplist", "#ftpget")
+ * arg1    - a String argument (e.g. a user name or a file name)
+ * arg2    - any Serializable object (e.g. a list of names or a byte[] of file data)
+ */
 public class Envelope implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private String command;
     private String arg1;
@@ -45,6 +55,21 @@ public class Envelope implements Serializable {
 
     public void setArg2(Object arg2) {
         this.arg2 = arg2;
+    }
+
+    /**
+     * Readable description for server logs. A file's bytes are summarised as
+     * a size instead of being printed.
+     */
+    @Override
+    public String toString() {
+        String data;
+        if (arg2 instanceof byte[]) {
+            data = ((byte[]) arg2).length + " bytes";
+        } else {
+            data = String.valueOf(arg2);
+        }
+        return "Envelope[" + command + ", " + arg1 + ", " + data + "]";
     }
 
 }

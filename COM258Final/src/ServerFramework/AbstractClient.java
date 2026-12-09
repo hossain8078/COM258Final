@@ -84,12 +84,19 @@ public abstract class AbstractClient implements Runnable {
      * @param msg The message to be sent.
      * @exception IOException if an I/O error occurs when sending
      */
-    final public void sendToServer(Object msg) throws IOException {
+    final synchronized public void sendToServer(Object msg) throws IOException {
         if (clientSocket == null || output == null) {
             throw new SocketException("socket does not exist");
         }
 
+        // synchronized: the GUI thread (chat) and a background upload thread
+        // may both send at the same time; their bytes must not interleave.
+        // reset(): clears the stream's cache of already-written objects, so a
+        // re-sent object is written fresh (not as a back-reference) and large
+        // byte[] file payloads are not kept in memory for the whole session.
+        output.reset();
         output.writeObject(msg);
+        output.flush();
     }
 
     /**
