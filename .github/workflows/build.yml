@@ -1,0 +1,40 @@
+# Compiles the Java code on every push and pull request.
+# A green check means the project builds. A red X means there is a compile error.
+name: Java Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compile all classes
+        # --release 8 checks the code still works on Java 8, like the README says
+        working-directory: COM258Final/src
+        run: |
+          javac --release 8 -d ../build ServerFramework/*.java
+          echo "Compiled classes:"
+          ls ../build/ServerFramework
+
+      - name: Check the server starts
+        # Starts EchoServer for a few seconds and checks it prints that it is listening
+        working-directory: COM258Final
+        run: |
+          timeout 5 java -cp build ServerFramework.EchoServer > server.log 2>&1 || true
+          cat server.log
+          grep -q "listening for connections" server.log
