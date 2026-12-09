@@ -42,37 +42,48 @@ public class EchoServer extends AbstractServer {
 
             Envelope env = (Envelope) msg;
             handleEnvelopeCommand(env, client);
-        } else {
-            this.sendToAllClientsInRoom(msg, client);
+        } else if (msg != null) {
+            String userName = String.valueOf(client.getInfo("userName"));
+            this.sendToAllClientsInRoom(userName + ": " + msg, client);
         }
     }
 
     public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
-        if (env.getCommand().equals("login")) {
+        String command = env.getCommand();
+        if (command == null) {
+            return;
+        }
+
+        if (command.equals("login")) {
             String userName = env.getArg1();
-            userName = userName.trim();
+            userName = (userName == null) ? "" : userName.trim();
+            if (userName.isEmpty()) {
+                userName = "guest";
+            }
             client.setInfo("userName", userName);
             client.setInfo("room", "lobby");
             this.sendToAllClients(userName + " has just joined.");
-        } else if (env.getCommand().equals("join")) {
+        } else if (command.equals("join")) {
             client.setInfo("room", env.getArg1());
             this.sendDirectlyToClient("You are now in " + env.getArg1(), client);
 
-        } else if (env.getCommand().equals("pm")) {
+        } else if (command.equals("pm")) {
             String user = env.getArg1();
             String msg = env.getArg2().toString();
 
-            msg = "From: " + client.getInfo("userName") + ":+" + msg;
+            msg = "From " + client.getInfo("userName") + ": " + msg.trim();
             this.sendToAClient(msg, user);
-        } else if (env.getCommand().equals("yell")) {
-            this.sendToAllClients(client.getInfo("userName") + " yelled:" + env.getArg1());
-        } else if (env.getCommand().equals("who")) {
+        } else if (command.equals("yell")) {
+            this.sendToAllClients(client.getInfo("userName") + " yelled: " + env.getArg1());
+        } else if (command.equals("who")) {
             ArrayList<String> users = getUsers();
             env.setArg2(users);
             this.sendDirectlyToClient(env, client);
 
         }
     }
+
+    // Sending helpers *************************************************
 
     public void sendDirectlyToClient(Object message, ConnectionToClient client) {
         try {
@@ -90,8 +101,10 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
 
             ConnectionToClient c2c = (ConnectionToClient) clientThreadList[i];
-            String user = c2c.getInfo("userName").toString();
-            users.add(user);
+            Object user = c2c.getInfo("userName");
+            if (user != null) {
+                users.add(user.toString());
+            }
 
         }
         return users;
@@ -103,8 +116,8 @@ public class EchoServer extends AbstractServer {
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String thisUser = target.getInfo("userName").toString();
-                if (thisUser.equals(user)) {
+                Object thisUser = target.getInfo("userName");
+                if (thisUser != null && thisUser.toString().equals(user)) {
                     target.sendToClient(msg);
                 }
             } catch (Exception ex) {
@@ -115,12 +128,12 @@ public class EchoServer extends AbstractServer {
 
     public void sendToAllClientsInRoom(Object msg, ConnectionToClient client) {
         Thread[] clientThreadList = getClientConnections();
-        String room = client.getInfo("room").toString();
+        String room = String.valueOf(client.getInfo("room"));
 
         for (int i = 0; i < clientThreadList.length; i++) {
             try {
                 ConnectionToClient target = (ConnectionToClient) clientThreadList[i];
-                String targetRoom = target.getInfo("room").toString();
+                String targetRoom = String.valueOf(target.getInfo("room"));
                 if (targetRoom.equals(room)) {
                     target.sendToClient(msg);
                 }
@@ -156,36 +169,37 @@ public class EchoServer extends AbstractServer {
      * argument is entered.
      */
     public static void main(String[] args) {
-        int port = 0; //Port to listen on
-
-        port = DEFAULT_PORT; //Set port to 5555
-
-        EchoServer sv = new EchoServer(port);
+        int port = DEFAULT_PORT;
 
         try {
-            sv.listen(); //Start listening for connections
+            port = Integer.parseInt(args[0]);
         } catch (Exception ex) {
-            System.out.println("ERROR - Could not listen for clients!");
+            port = DEFAULT_PORT; //Set port to 5555
         }
+
+        EchoServer sv = new EchoServer(port);
 
     }
 
     protected void clientConnected(ConnectionToClient client) {
 
+        // Defaults so a client that never sends "login" can still chat
+        client.setInfo("userName", "guest");
+        client.setInfo("room", "lobby");
         System.out.println("<Client Connected:" + client + ">");
 
     }
 
     protected void clientDisconnected(ConnectionToClient client) {
 
-        System.out.println("<Client disconected:" + client + ">");
+        System.out.println("<Client disconnected:" + client + ">");
 
     }
 
     synchronized protected void clientException(
             ConnectionToClient client, Throwable exception) {
 
-        System.out.println("<Client disconected:" + client + " was removed from session>");
+        System.out.println("<Client disconnected:" + client + " was removed from session>");
     }
 
 }

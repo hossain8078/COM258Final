@@ -46,11 +46,13 @@ public class ChatClient extends AbstractClient {
         this.clientUI = clientUI;
         setUserName(userName);
         openConnection();
+        login();
+    }
 
+    private void login() throws IOException {
         System.out.println("User Name: " + userName);
         Envelope env = new Envelope("login", userName, "");
         sendToServer(env);
-
     }
 
     //Instance methods ************************************************
@@ -62,22 +64,28 @@ public class ChatClient extends AbstractClient {
     public void handleMessageFromServer(Object msg) {
 
         if (msg instanceof Envelope) {
-            handleEvelopeFromServer(msg);
+            handleEnvelopeFromServer((Envelope) msg);
         } else {
             clientUI.display(msg.toString());
         }
     }
 
-    public void handleEvelopeFromServer(Object msg) {
-        Envelope env = (Envelope) msg;
-        if (env.getCommand().equals("who")) {
+    @SuppressWarnings("unchecked")
+    public void handleEnvelopeFromServer(Envelope env) {
+        String command = env.getCommand();
+        if (command == null) {
+            return;
+        }
+
+        if (command.equals("who")) {
 
             ArrayList<String> users = (ArrayList<String>) env.getArg2();
-            System.out.println("count:" + users.size());
+            clientUI.display("Users online (" + users.size() + "):");
             for (int i = 0; i < users.size(); i++) {
 
-                clientUI.display(users.get(i));
+                clientUI.display("  " + users.get(i));
             }
+
 
         }
 
@@ -90,16 +98,19 @@ public class ChatClient extends AbstractClient {
      */
     public void handleMessageFromClientUI(String message) {
 
+        if (message == null || message.trim().isEmpty()) {
+            return;
+        }
+
         if (message.charAt(0) == '#') {
 
-            handleClientCommand(message);
+            handleClientCommand(message.trim());
 
         } else {
             try {
                 sendToServer(message);
             } catch (IOException e) {
-                clientUI.display("Could not send message to server.  Terminating client.......");
-                quit();
+                clientUI.display("Could not send message: not connected to the server.");
             }
         }
     }
@@ -134,20 +145,20 @@ public class ChatClient extends AbstractClient {
             } catch (IOException e) {
             };
 
-        } else if (message.indexOf("#setHost") > 0) {
+        } else if (message.indexOf("#setHost") == 0) {
 
             if (isConnected()) {
                 clientUI.display("Cannot change host while connected");
             } else {
-                setHost(message.substring(8, message.length()));
+                setHost(message.substring(8).trim());
             }
 
-        } else if (message.indexOf("#setPort") > 0) {
+        } else if (message.indexOf("#setPort") == 0) {
 
             if (isConnected()) {
                 clientUI.display("Cannot change port while connected");
             } else {
-                setPort(Integer.parseInt(message.substring(8, message.length())));
+                setPort(Integer.parseInt(message.substring(8).trim()));
             }
 
         } else if (message.equals("#login")) {
@@ -159,6 +170,7 @@ public class ChatClient extends AbstractClient {
                 try {
 
                     openConnection();
+                    login();
                 } catch (IOException e) {
                     clientUI.display("failed to connect to server.");
                 }
@@ -166,13 +178,13 @@ public class ChatClient extends AbstractClient {
         } else {
             Envelope env = null;
 
-            if (message.indexOf("#join") == 0) {
+            if (message.indexOf("#join") == 0 && message.indexOf(" ") > 0) {
                 String command = "join";
                 String arg
                         = message.substring(message.indexOf(" "), message.length());
                 arg = arg.trim();
                 env = new Envelope(command, arg, "");
-            } else if (message.indexOf("#pm") == 0) {
+            } else if (message.indexOf("#pm") == 0 && message.split(" ").length >= 3) {
                 String command = "pm";
                 String args[] = message.split(" ");
                 String arg1 = args[1];
@@ -183,7 +195,7 @@ public class ChatClient extends AbstractClient {
 
                 String arg2 = message.substring(message.indexOf(arg1) + arg1.length(), message.length());
                 env.setArg2(arg2);
-            } else if (message.indexOf("#yell") == 0) {
+            } else if (message.indexOf("#yell") == 0 && message.indexOf(" ") > 0) {
                 String command = "yell";
                 String arg1 = message.substring(message.indexOf(" "), message.length());
                 arg1 = arg1.trim();
@@ -193,10 +205,15 @@ public class ChatClient extends AbstractClient {
                 env.setCommand("who");
             }
 
+            if (env == null) {
+                clientUI.display("Unknown command: " + message);
+                return;
+            }
+
             try {
                 sendToServer(env);
             } catch (Exception e) {
-                e.printStackTrace();
+                clientUI.display("Not connected to the server.");
             }
         }
     }
@@ -206,6 +223,7 @@ public class ChatClient extends AbstractClient {
     @Override
     protected void connectionException(Exception exception) {
         System.out.println("The connection to the server has been lost. Please try again");
+        clientUI.display("The connection to the server has been lost.");
     }
 
 }
