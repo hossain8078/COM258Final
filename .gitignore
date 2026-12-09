@@ -1,0 +1,16 @@
+# Compiled classes and build output
+*.class
+out/
+build/
+dist/
+
+# Runtime folders created by the app
+uploads/
+downloads/
+
+# IDE files
+.idea/
+*.iml
+nbproject/private/
+.vscode/
+.DS_Store
