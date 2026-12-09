@@ -295,4 +295,4 @@ Each client's user name and room are stored on its `ConnectionToClient` using `s
 
 The framework classes (`AbstractServer`, `AbstractClient`, `ConnectionToClient`) were provided as course starter code and follow the OCSF design by Lethbridge and Laganière (*Object-Oriented Software Engineering*).
 
-**Author:** Md Alamgir Hossain
+**Author:** Md Alamgir Hossain & Md Moksudul Haque
