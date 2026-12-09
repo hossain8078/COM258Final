@@ -129,6 +129,7 @@ public class ChatClient extends AbstractClient {
     public void connectionClosed() {
 
         System.out.println("Connection closed");
+        clientUI.connectionChanged(false);
 
     }
 
@@ -221,9 +222,15 @@ public class ChatClient extends AbstractClient {
     //Hook method implementations
     //These hooks are implemented from empty methods in the parent class
     @Override
+    protected void connectionEstablished() {
+        clientUI.connectionChanged(true);
+    }
+
+    @Override
     protected void connectionException(Exception exception) {
         System.out.println("The connection to the server has been lost. Please try again");
         clientUI.display("The connection to the server has been lost.");
+        clientUI.connectionChanged(false);
     }
 
 }
