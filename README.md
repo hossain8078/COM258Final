@@ -2,6 +2,8 @@
 
 This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi-user chat and file transfer application written in Java, built on top of a client-server framework based on the OCSF (Object Client-Server Framework) design. One server accepts many clients over TCP, and users can chat in rooms, send private messages, broadcast to everyone, see who is online and upload files to the server.
 
+[![Java Build](https://github.com/hossain8078/COM258Final/actions/workflows/build.yml/badge.svg)](https://github.com/hossain8078/COM258Final/actions/workflows/build.yml)
+
 [![Architecture diagram of hossain8078/com258final](https://gitdiagram.com/hossain8078/com258final/diagram.png)](https://gitdiagram.com/hossain8078/com258final?utm_source=readme&utm_medium=picture)
 
 ## Features
@@ -25,6 +27,7 @@ This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi
 COM258Final/
 ├── README.md
 ├── .gitignore                       Ignores build output, uploads/ and downloads/
+├── .github/workflows/build.yml      GitHub Actions build check (compile + server start test)
 └── COM258Final/                     NetBeans project folder
     └── src/
         └── ServerFramework/         Java package (all source code)
@@ -122,7 +125,7 @@ sequenceDiagram
 
 ### Git History
 
-How the project has grown commit by commit on the `main` branch.
+How the project has grown commit by commit. New work is done on a branch, opened as a pull request, reviewed by my partner and then merged into `main`.
 
 ```mermaid
 %%{init: {'gitGraph': {'mainBranchName': 'main'}}}%%
@@ -133,6 +136,17 @@ gitGraph
     commit id: "735d5ff"
     commit id: "1ca1772"
     commit id: "f370aa6" tag: "Dec 6"
+    commit id: "38ec56c"
+    commit id: "0353dff" tag: "Dec 9 CI"
+    branch framework-and-bug-fixes
+    commit id: "bb74a12"
+    commit id: "60d8ffd"
+    commit id: "b0a2122"
+    branch gui-and-file-upload
+    commit id: "9dcb12c"
+    commit id: "cb1c2ce"
+    commit id: "7a0a27e"
+    commit id: "8e148dc"
 ```
 
 | Commit | Date | What changed |
@@ -143,6 +157,36 @@ gitGraph
 | `735d5ff` | Dec 6, 2026 | Removed the template header from AbstractServer |
 | `1ca1772` | Dec 6, 2026 | Fixed line endings and cleaned up file headers |
 | `f370aa6` | Dec 6, 2026 | Added this README |
+| `4349632` to `38ec56c` | Dec 6, 2026 | Added the git history and architecture diagrams to the README |
+| `0353dff` | Dec 9, 2026 | Added the GitHub Actions build check |
+| `bb74a12` | Dec 9, 2026 | Fixed the framework so files can be sent safely (PR #1) |
+| `60d8ffd` | Dec 9, 2026 | Added `.gitignore` (PR #1) |
+| `b0a2122` | Dec 9, 2026 | Fixed small bugs in ChatClient and EchoServer (PR #1) |
+| `9dcb12c` | Dec 9, 2026 | New GUI layout with chat and file transfer panels (PR #2) |
+| `cb1c2ce` | Dec 9, 2026 | Added the Browse button with JFileChooser (PR #2) |
+| `7a0a27e` | Dec 9, 2026 | Added file upload with `#ftpUpload` (PR #2) |
+| `8e148dc` | Dec 9, 2026 | Updated this README for the new GUI and file upload (PR #2) |
+
+## What Changed in the Framework
+
+Before adding file transfer I fixed some problems in the starter code:
+
+| File | Method | What I changed | Why |
+|---|---|---|---|
+| `AbstractClient.java` | `sendToServer` | Made it `synchronized`, added `output.reset()` and `output.flush()` | So two threads can not write at the same time, and the same object sent again is not sent as an old copy |
+| `ConnectionToClient.java` | `sendToClient` | Same fix as above | Same reason, on the server side |
+| `Envelope.java` | `toString`, `serialVersionUID` | Added both | Easier to print for testing, and the class stays compatible when it is sent over the network |
+| `ChatClient.java` | `handleClientCommand`, `login` | `#setHost` and `#setPort` now check `indexOf(...) == 0` instead of `> 0`, login moved into its own method, added an "Unknown command" message | These commands never worked before, and a wrong command gave no message |
+| `EchoServer.java` | `handleEnvelopeCommand`, `main`, `clientConnected` | Messages show who sent them, port can be given as an argument, new clients start as `guest` in `lobby` | Before, nobody could see who wrote a message and a client without login had no room |
+
+## Build Check (GitHub Actions)
+
+Every push and pull request to `main` runs the **Java Build** workflow in `.github/workflows/build.yml`. It:
+
+1. Compiles all the code with `javac --release 8`, so it still works on Java 8.
+2. Starts `EchoServer` for 5 seconds and checks it prints `listening for connections`.
+
+If the code does not compile or the server does not start, the check turns red on the pull request.
 
 ## Requirements
 
