@@ -1,6 +1,7 @@
 package ServerFramework;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 /**
@@ -8,6 +9,13 @@ import java.util.ArrayList;
  * in order to give more functionality to the client.
  */
 public class ChatClient extends AbstractClient {
+    //Class variables *************************************************
+
+    /**
+     * Largest file the client will try to upload (50 MB, same as the server).
+     */
+    final public static long MAX_FILE_SIZE = 50L * 1024 * 1024;
+
     //Instance variables **********************************************
 
     /**
@@ -91,6 +99,27 @@ public class ChatClient extends AbstractClient {
 
     }
 
+    // File transfer ***************************************************
+
+    /**
+     * Sends a file to the server. The file is read into a byte[] and put in
+     * an Envelope: command "#ftpUpload", arg1 = file name, arg2 = the bytes.
+     *
+     * @param file The local file to upload.
+     */
+    public void uploadFile(File file) throws IOException {
+        if (file == null || !file.isFile()) {
+            throw new FileNotFoundException("Choose a file first.");
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            throw new IOException(file.getName() + " is larger than 50 MB.");
+        }
+
+        byte[] data = Files.readAllBytes(file.toPath()); // File -> byte[]
+        Envelope env = new Envelope("#ftpUpload", file.getName(), data);
+        sendToServer(env);
+    }
+
     /**
      * This method handles all data coming from the UI
      *
@@ -129,6 +158,7 @@ public class ChatClient extends AbstractClient {
     public void connectionClosed() {
 
         System.out.println("Connection closed");
+        clientUI.connectionChanged(false);
 
     }
 
@@ -221,9 +251,15 @@ public class ChatClient extends AbstractClient {
     //Hook method implementations
     //These hooks are implemented from empty methods in the parent class
     @Override
+    protected void connectionEstablished() {
+        clientUI.connectionChanged(true);
+    }
+
+    @Override
     protected void connectionException(Exception exception) {
         System.out.println("The connection to the server has been lost. Please try again");
         clientUI.display("The connection to the server has been lost.");
+        clientUI.connectionChanged(false);
     }
 
 }
