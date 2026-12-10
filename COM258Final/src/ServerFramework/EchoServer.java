@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class EchoServer extends AbstractServer {
     //Class variables *************************************************
@@ -107,6 +108,13 @@ public class EchoServer extends AbstractServer {
         } else if (command.equals("#ftpUpload")) {
             handleUpload(env, client);
 
+        } else if (command.equals("#ftplist")) {
+            // Reply with the list of file names currently in uploads/
+            Envelope reply = new Envelope("#ftplist", null, getUploadedFiles());
+            this.sendDirectlyToClient(reply, client);
+
+        } else if (command.equals("#ftpget")) {
+            handleDownload(env, client);
         }
     }
 
@@ -147,6 +155,47 @@ public class EchoServer extends AbstractServer {
 
         // Tell everyone a new file is available
         sendToAllClients(client.getInfo("userName") + " uploaded " + fileName);
+        // Send every client the updated list so their file lists refresh
+        sendToAllClients(new Envelope("#ftplist", null, getUploadedFiles()));
+    }
+
+    /**
+     * #ftpget: arg1 = name of the file to download. Replies with an Envelope
+     * whose arg1 is the file name and arg2 is the file contents.
+     */
+    private void handleDownload(Envelope env, ConnectionToClient client) {
+        String fileName = safeFileName(env.getArg1());
+        File source = (fileName == null) ? null : new File(uploadDir, fileName);
+
+        if (source == null || !source.isFile()) {
+            sendDirectlyToClient("Download failed: " + env.getArg1() + " is not on the server.", client);
+            return;
+        }
+
+        try {
+            byte[] data = Files.readAllBytes(source.toPath());
+            sendDirectlyToClient(new Envelope("#ftpget", fileName, data), client);
+            System.out.println("Sent " + fileName + " (" + data.length + " bytes) to " + client);
+        } catch (IOException ex) {
+            sendDirectlyToClient("Download failed: the server could not read " + fileName + ".", client);
+        }
+    }
+
+    /**
+     * Returns the names of the files in the uploads folder, sorted A to Z.
+     */
+    public ArrayList<String> getUploadedFiles() {
+        ArrayList<String> names = new ArrayList<>();
+        File[] files = uploadDir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile()) {
+                    names.add(f.getName());
+                }
+            }
+        }
+        Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        return names;
     }
 
     /**

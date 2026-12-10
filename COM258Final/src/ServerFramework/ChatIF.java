@@ -1,5 +1,7 @@
 package ServerFramework;
 
+import java.util.List;
+
 /**
  * This interface implements the abstract method used to display objects onto
  * the client or server UIs.
@@ -12,6 +14,23 @@ public interface ChatIF {
 
     //Method that when overridden is used to display objects onto a UI.
     public abstract void display(String message);
+
+    /**
+     * Called when the server sends the list of files in its uploads folder.
+     */
+    default void displayFileList(List<String> files) {
+        display("Files on server (" + files.size() + "):");
+        for (String f : files) {
+            display("  " + f);
+        }
+    }
+
+    /**
+     * Called after a downloaded file has been saved on this computer.
+     */
+    default void fileDownloaded(String fileName, String savedPath) {
+        display("Downloaded " + fileName + " to " + savedPath);
+    }
 
     /**
      * Called when the connection to the server opens or closes.
