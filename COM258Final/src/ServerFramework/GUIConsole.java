@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 
 /**
  * Swing client for chatting and sending files to the EchoServer.
@@ -37,6 +38,9 @@ public class GUIConsole extends JFrame implements ChatIF {
     private JButton uploadB = new JButton("Upload");
     private JLabel selectedFileLB = new JLabel("No file selected");
     private JLabel selectedSizeLB = new JLabel(" ");
+    private DefaultListModel<String> fileListModel = new DefaultListModel<>();
+    private JList<String> fileList = new JList<>(fileListModel);
+    private JButton refreshB = new JButton("Refresh");
 
     private JLabel statusBar = new JLabel("Enter a host, port and user name, then press Connect.");
 
@@ -84,8 +88,15 @@ public class GUIConsole extends JFrame implements ChatIF {
         files.add(selectedSizeLB);
         files.add(browseB);
         files.add(uploadB);
-        JPanel right = new JPanel(new BorderLayout());
+        fileList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        JPanel serverFiles = new JPanel(new BorderLayout(5, 5));
+        serverFiles.add(new JLabel("Files on the server:"), BorderLayout.NORTH);
+        serverFiles.add(new JScrollPane(fileList), BorderLayout.CENTER);
+        serverFiles.add(refreshB, BorderLayout.SOUTH);
+
+        JPanel right = new JPanel(new BorderLayout(5, 5));
         right.add(files, BorderLayout.NORTH);
+        right.add(serverFiles, BorderLayout.CENTER);
         right.setPreferredSize(new Dimension(220, 0));
 
         add(top, BorderLayout.NORTH);
@@ -124,6 +135,7 @@ public class GUIConsole extends JFrame implements ChatIF {
 
         browseB.addActionListener(e -> browse());
         uploadB.addActionListener(e -> upload());
+        refreshB.addActionListener(e -> refreshFileList());
     }
 
     private void connectPressed() {
@@ -158,6 +170,7 @@ public class GUIConsole extends JFrame implements ChatIF {
                 try {
                     get();
                     setStatus("Connected to " + host + ":" + port + " as " + userName + ".");
+                    refreshFileList();
                 } catch (Exception ex) {
                     setStatus("Could not connect to " + host + ":" + port + ". Is the server running?");
                     updateControls(false);
@@ -215,6 +228,17 @@ public class GUIConsole extends JFrame implements ChatIF {
         }.execute();
     }
 
+    private void refreshFileList() {
+        if (!isConnected()) {
+            return;
+        }
+        try {
+            client.requestFileList();
+        } catch (IOException ex) {
+            setStatus("Could not reach the server.");
+        }
+    }
+
     private void quit() {
         if (client != null) {
             client.quit(); // closes the connection and exits
@@ -243,10 +267,27 @@ public class GUIConsole extends JFrame implements ChatIF {
 
 
     @Override
+    public void displayFileList(final List<String> files) {
+        SwingUtilities.invokeLater(() -> {
+            String selected = fileList.getSelectedValue();
+            fileListModel.clear();
+            for (String f : files) {
+                fileListModel.addElement(f);
+            }
+            if (selected != null) {
+                fileList.setSelectedValue(selected, true);
+            }
+            setStatus(files.size() + (files.size() == 1 ? " file" : " files") + " on the server.");
+            updateControls(isConnected());
+        });
+    }
+
+    @Override
     public void connectionChanged(final boolean connected) {
         SwingUtilities.invokeLater(() -> {
             updateControls(connected);
             if (!connected) {
+                fileListModel.clear();
                 setStatus("Disconnected.");
             }
         });
@@ -272,6 +313,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         sendB.setEnabled(connected);
         messageTxF.setEnabled(connected);
         uploadB.setEnabled(connected && selectedFile != null);
+        refreshB.setEnabled(connected);
     }
 
     private void setStatus(String text) {

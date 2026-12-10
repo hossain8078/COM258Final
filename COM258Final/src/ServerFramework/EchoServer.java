@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class EchoServer extends AbstractServer {
     //Class variables *************************************************
@@ -107,6 +108,11 @@ public class EchoServer extends AbstractServer {
         } else if (command.equals("#ftpUpload")) {
             handleUpload(env, client);
 
+        } else if (command.equals("#ftplist")) {
+            // Reply with the list of file names currently in uploads/
+            Envelope reply = new Envelope("#ftplist", null, getUploadedFiles());
+            this.sendDirectlyToClient(reply, client);
+
         }
     }
 
@@ -147,6 +153,25 @@ public class EchoServer extends AbstractServer {
 
         // Tell everyone a new file is available
         sendToAllClients(client.getInfo("userName") + " uploaded " + fileName);
+        // Send every client the updated list so their file lists refresh
+        sendToAllClients(new Envelope("#ftplist", null, getUploadedFiles()));
+    }
+
+    /**
+     * Returns the names of the files in the uploads folder, sorted A to Z.
+     */
+    public ArrayList<String> getUploadedFiles() {
+        ArrayList<String> names = new ArrayList<>();
+        File[] files = uploadDir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile()) {
+                    names.add(f.getName());
+                }
+            }
+        }
+        Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        return names;
     }
 
     /**

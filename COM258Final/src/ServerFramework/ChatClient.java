@@ -3,6 +3,7 @@ package ServerFramework;
 import java.io.*;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * This class overrides some of the methods defined in the abstract superclass
@@ -94,6 +95,10 @@ public class ChatClient extends AbstractClient {
                 clientUI.display("  " + users.get(i));
             }
 
+        } else if (command.equals("#ftplist")) {
+            // arg2 holds the names of the files in the server's uploads folder
+            List<String> files = (List<String>) env.getArg2();
+            clientUI.displayFileList(files);
 
         }
 
@@ -118,6 +123,13 @@ public class ChatClient extends AbstractClient {
         byte[] data = Files.readAllBytes(file.toPath()); // File -> byte[]
         Envelope env = new Envelope("#ftpUpload", file.getName(), data);
         sendToServer(env);
+    }
+
+    /**
+     * Asks the server for the list of uploaded files (#ftplist).
+     */
+    public void requestFileList() throws IOException {
+        sendToServer(new Envelope("#ftplist", null));
     }
 
     /**
