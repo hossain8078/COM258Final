@@ -17,6 +17,11 @@ public class ChatClient extends AbstractClient {
      */
     final public static long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
+    /**
+     * Folder (relative to where the client is started) that downloads go into.
+     */
+    final public static String DOWNLOAD_FOLDER = "downloads";
+
     //Instance variables **********************************************
 
     /**
@@ -100,6 +105,9 @@ public class ChatClient extends AbstractClient {
             List<String> files = (List<String>) env.getArg2();
             clientUI.displayFileList(files);
 
+        } else if (command.equals("#ftpget")) {
+            // arg1 = file name, arg2 = file contents
+            saveDownload(env.getArg1(), (byte[]) env.getArg2());
         }
 
     }
@@ -130,6 +138,37 @@ public class ChatClient extends AbstractClient {
      */
     public void requestFileList() throws IOException {
         sendToServer(new Envelope("#ftplist", null));
+    }
+
+    /**
+     * Asks the server to send a file back (#ftpget).
+     *
+     * @param fileName The name of a file in the server's list.
+     */
+    public void requestFile(String fileName) throws IOException {
+        sendToServer(new Envelope("#ftpget", fileName));
+    }
+
+    /**
+     * Writes a file received from the server into the local downloads folder.
+     */
+    private void saveDownload(String fileName, byte[] data) {
+        String safeName = EchoServer.safeFileName(fileName);
+        if (safeName == null || data == null) {
+            clientUI.display("Download failed: the server sent an invalid file.");
+            return;
+        }
+
+        File folder = new File(DOWNLOAD_FOLDER);
+        folder.mkdirs();
+        File target = new File(folder, safeName);
+
+        try {
+            Files.write(target.toPath(), data); // byte[] -> File
+            clientUI.fileDownloaded(safeName, target.getAbsolutePath());
+        } catch (IOException e) {
+            clientUI.display("Download failed: could not save " + safeName + " (" + e.getMessage() + ")");
+        }
     }
 
     /**
