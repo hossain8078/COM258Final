@@ -26,6 +26,13 @@ public interface ChatIF {
     }
 
     /**
+     * Called after a downloaded file has been saved on this computer.
+     */
+    default void fileDownloaded(String fileName, String savedPath) {
+        display("Downloaded " + fileName + " to " + savedPath);
+    }
+
+    /**
      * Called when the connection to the server opens or closes.
      */
     default void connectionChanged(boolean connected) {
