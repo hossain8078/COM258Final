@@ -256,6 +256,36 @@ public class ChatClient extends AbstractClient {
                     clientUI.display("failed to connect to server.");
                 }
             }
+        } else if (message.indexOf("#ftpUpload") == 0) {
+            // Text-console version: #ftpUpload <path to file>
+            String path = message.substring("#ftpUpload".length()).trim();
+            try {
+                uploadFile(new File(path));
+                clientUI.display("Uploading " + new File(path).getName() + "...");
+            } catch (IOException e) {
+                clientUI.display("Upload failed: " + e.getMessage());
+            }
+
+        } else if (message.indexOf("#ftplist") == 0) {
+            try {
+                requestFileList();
+            } catch (IOException e) {
+                clientUI.display("Not connected to the server.");
+            }
+
+        } else if (message.indexOf("#ftpget") == 0) {
+            // #ftpget <file name>
+            String fileName = message.substring("#ftpget".length()).trim();
+            if (fileName.isEmpty()) {
+                clientUI.display("Usage: #ftpget <file name>");
+                return;
+            }
+            try {
+                requestFile(fileName);
+            } catch (IOException e) {
+                clientUI.display("Not connected to the server.");
+            }
+
         } else {
             Envelope env = null;
 
