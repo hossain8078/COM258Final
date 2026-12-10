@@ -41,6 +41,8 @@ public class GUIConsole extends JFrame implements ChatIF {
     private DefaultListModel<String> fileListModel = new DefaultListModel<>();
     private JList<String> fileList = new JList<>(fileListModel);
     private JButton refreshB = new JButton("Refresh");
+    private JButton downloadB = new JButton("Download");
+    private JButton openFolderB = new JButton("Open downloads folder");
 
     private JLabel statusBar = new JLabel("Enter a host, port and user name, then press Connect.");
 
@@ -92,7 +94,11 @@ public class GUIConsole extends JFrame implements ChatIF {
         JPanel serverFiles = new JPanel(new BorderLayout(5, 5));
         serverFiles.add(new JLabel("Files on the server:"), BorderLayout.NORTH);
         serverFiles.add(new JScrollPane(fileList), BorderLayout.CENTER);
-        serverFiles.add(refreshB, BorderLayout.SOUTH);
+        JPanel serverButtons = new JPanel(new GridLayout(3, 1, 5, 5));
+        serverButtons.add(refreshB);
+        serverButtons.add(downloadB);
+        serverButtons.add(openFolderB);
+        serverFiles.add(serverButtons, BorderLayout.SOUTH);
 
         JPanel right = new JPanel(new BorderLayout(5, 5));
         right.add(files, BorderLayout.NORTH);
@@ -136,6 +142,19 @@ public class GUIConsole extends JFrame implements ChatIF {
         browseB.addActionListener(e -> browse());
         uploadB.addActionListener(e -> upload());
         refreshB.addActionListener(e -> refreshFileList());
+        downloadB.addActionListener(e -> download());
+        openFolderB.addActionListener(e -> openDownloadsFolder());
+
+        // Double-click a file to download it
+        fileList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && fileList.getSelectedValue() != null) {
+                    download();
+                }
+            }
+        });
+        fileList.addListSelectionListener(e -> updateControls(isConnected()));
     }
 
     private void connectPressed() {
@@ -239,6 +258,29 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
     }
 
+    private void download() {
+        String fileName = fileList.getSelectedValue();
+        if (fileName == null || !isConnected()) {
+            return;
+        }
+        try {
+            client.requestFile(fileName);
+            setStatus("Downloading " + fileName + "...");
+        } catch (IOException ex) {
+            setStatus("Could not reach the server.");
+        }
+    }
+
+    private void openDownloadsFolder() {
+        File folder = new File(ChatClient.DOWNLOAD_FOLDER);
+        folder.mkdirs();
+        try {
+            Desktop.getDesktop().open(folder);
+        } catch (Exception ex) {
+            setStatus("Downloads folder: " + folder.getAbsolutePath());
+        }
+    }
+
     private void quit() {
         if (client != null) {
             client.quit(); // closes the connection and exits
@@ -283,6 +325,12 @@ public class GUIConsole extends JFrame implements ChatIF {
     }
 
     @Override
+    public void fileDownloaded(String fileName, String savedPath) {
+        display("Downloaded " + fileName + " to " + savedPath);
+        SwingUtilities.invokeLater(() -> setStatus("Saved " + fileName + " to " + savedPath));
+    }
+
+    @Override
     public void connectionChanged(final boolean connected) {
         SwingUtilities.invokeLater(() -> {
             updateControls(connected);
@@ -314,6 +362,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         messageTxF.setEnabled(connected);
         uploadB.setEnabled(connected && selectedFile != null);
         refreshB.setEnabled(connected);
+        downloadB.setEnabled(connected && fileList.getSelectedValue() != null);
     }
 
     private void setStatus(String text) {
