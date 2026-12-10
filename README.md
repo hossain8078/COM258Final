@@ -1,6 +1,6 @@
 # COM258Final: Java Client-Server Chat Application
 
-This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi-user chat and file transfer application written in Java, built on top of a client-server framework based on the OCSF (Object Client-Server Framework) design. One server accepts many clients over TCP, and users can chat in rooms, send private messages, broadcast to everyone, see who is online and upload files to the server.
+This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi-user chat and file transfer application written in Java, built on top of a client-server framework based on the OCSF (Object Client-Server Framework) design. One server accepts many clients over TCP, and users can chat in rooms, send private messages, broadcast to everyone, see who is online, and upload, list and download files.
 
 [![Java Build](https://github.com/hossain8078/COM258Final/actions/workflows/build.yml/badge.svg)](https://github.com/hossain8078/COM258Final/actions/workflows/build.yml)
 
@@ -13,6 +13,8 @@ This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi
 - **Yell**: broadcast a message to every user in every room
 - **Who is online**: list all connected users
 - **File upload**: pick a file with **Browse...** and send it to the server, which saves it in its `uploads/` folder
+- **File list**: see every file on the server with `#ftplist`
+- **File download**: get a file from the server with `#ftpget`, saved in the client's `downloads/` folder
 - **Two clients**: a console client and a Swing GUI client, both sharing the same `ChatClient` logic through the `ChatIF` interface
 - **Command messages**: commands travel to the server as serializable `Envelope` objects
 
@@ -123,7 +125,7 @@ COM258Final/
             ├── AbstractClient.java      Opens the socket to the server and reads messages on its own thread
             │
             │  Chat application layer
-            ├── EchoServer.java          Chat server: login, rooms, private messages, yell, who, file upload
+            ├── EchoServer.java          Chat server: login, rooms, private messages, yell, who, file upload, list and download
             ├── ChatClient.java          Chat client: reads # commands and sends them as Envelopes
             ├── Envelope.java            Message object: command + arg1 + arg2
             │
@@ -320,6 +322,10 @@ To send a file, use the **File Transfer** panel on the right:
 
 1. **Browse...** opens a file chooser. The chosen file name and size are shown.
 2. **Upload** sends the file to the server, which saves it in `uploads/` and tells everyone.
+3. The server file list refreshes on its own after every upload (or press **Refresh**).
+4. Select a file and press **Download** (or double-click it). It is saved in `downloads/`.
+
+![Chat and File Transfer client](docs/screenshot.png)
 
 **In NetBeans:** create a Java project with existing sources pointing to `COM258Final/src`. Run `EchoServer` first, then run `ClientConsole` or `GUIConsole` once for each user.
 
@@ -334,6 +340,9 @@ These work in the console client and in the GUI Message box.
 | `#pm <user> <message>` | Sends a private message to one user |
 | `#yell <message>` | Sends to every user in every room |
 | `#who` | Lists everyone who is connected |
+| `#ftpUpload <path>` | Uploads a file to the server's `uploads/` folder |
+| `#ftplist` | Lists the files on the server |
+| `#ftpget <file>` | Downloads a file from the server into `downloads/` |
 | `#logoff` | Disconnects from the server but keeps the client open |
 | `#login` | Reconnects after `#logoff` |
 | `#quit` | Disconnects and closes the client |
@@ -366,15 +375,16 @@ Commands are sent to the server as `Envelope` objects. Normal chat text is sent 
 | `pm` | target user | message | Sends "From <sender>: <message>" to the target user only |
 | `yell` | message | - | Sends "<sender> yelled: <message>" to all users |
 | `who` | - | filled by server | Sends the Envelope back with `arg2` as the list of user names |
-| `#ftpUpload` | file name | file contents (`byte[]`) | Saves the file in `uploads/` and tells everyone who uploaded it |
+| `#ftpUpload` | file name | file contents (`byte[]`) | Saves the file in `uploads/`, tells everyone and sends the new file list |
+| `#ftplist` | - | filled by server | Sends back an `ArrayList<String>` of the file names in `uploads/` |
+| `#ftpget` | file name | filled by server | Sends the file back with `arg2` as its `byte[]` |
 
 Each client's user name and room are stored on its `ConnectionToClient` using `setInfo` and `getInfo`.
 
 ## Known Issues / To Do
 
 - Files bigger than 50 MB are refused, because each file is sent in one `Envelope`.
-- A file is sent all at once, so there is no progress bar for big uploads.
-- Seeing the list of files on the server and downloading them (`#ftplist`, `#ftpget`) is not done yet.
+- A file is sent all at once, so there is no progress bar for big uploads or downloads.
 
 ## Credits
 
