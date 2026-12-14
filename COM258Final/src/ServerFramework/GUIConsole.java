@@ -115,7 +115,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         setVisible(true);
     }
 
-    // Event handlers ***************************************************
+    // Event handlers 
 
     private void addListeners() {
         connectB.addActionListener(e -> connectPressed());
@@ -299,6 +299,7 @@ public class GUIConsole extends JFrame implements ChatIF {
     }
 
     /** Adds a line to the chat. Safe to call from the network thread. */
+    @Override
     public void display(String message) {
         final String line = "[" + timeFormat.format(new Date()) + "]  " + message + "\n";
         SwingUtilities.invokeLater(() -> {
@@ -307,7 +308,10 @@ public class GUIConsole extends JFrame implements ChatIF {
         });
     }
 
-
+    /**
+     *
+     * @param files
+     */
     @Override
     public void displayFileList(final List<String> files) {
         SwingUtilities.invokeLater(() -> {

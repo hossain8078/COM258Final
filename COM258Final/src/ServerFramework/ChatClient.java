@@ -10,24 +10,17 @@ import java.util.List;
  * in order to give more functionality to the client.
  */
 public class ChatClient extends AbstractClient {
-    //Class variables *************************************************
+    //Class variables
 
-    /**
-     * Largest file the client will try to upload (50 MB, same as the server).
-     */
+    //Largest file the client will try to upload (50 MB, same as the server)
     final public static long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
-    /**
-     * Folder (relative to where the client is started) that downloads go into.
-     */
+    //Folder (relative to where the client is started) that downloads go into.
     final public static String DOWNLOAD_FOLDER = "downloads";
 
-    //Instance variables **********************************************
+    //Instance variables
 
-    /**
-     * The interface type variable. It allows the implementation of the display
-     * method in the client.
-     */
+    //The interface type variable. It allows the implementation of the display method in the client.
     ChatIF clientUI;
     private String userName;
 
@@ -39,16 +32,16 @@ public class ChatClient extends AbstractClient {
         this.userName = userName;
     }
 
-    //Constructors ****************************************************
+    //Constructors
     /**
      * Constructs an instance of the chat client.
-     *
      * @param host The server to connect to.
      * @param port The port number to connect on.
      * @param clientUI The interface type variable.
      */
     public ChatClient(String host, int port, ChatIF clientUI)
             throws IOException {
+        
         super(host, port); //Call the superclass constructor
         this.clientUI = clientUI;
         openConnection();
@@ -69,12 +62,12 @@ public class ChatClient extends AbstractClient {
         sendToServer(env);
     }
 
-    //Instance methods ************************************************
+    //Instance methods
     /**
      * This method handles all data that comes in from the server.
-     *
      * @param msg The message from the server.
      */
+    @Override
     public void handleMessageFromServer(Object msg) {
 
         if (msg instanceof Envelope) {
@@ -112,7 +105,7 @@ public class ChatClient extends AbstractClient {
 
     }
 
-    // File transfer ***************************************************
+    // File transfer
 
     /**
      * Sends a file to the server. The file is read into a byte[] and put in

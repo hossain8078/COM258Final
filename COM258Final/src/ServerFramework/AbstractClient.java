@@ -6,6 +6,7 @@ import java.net.*;
 public abstract class AbstractClient implements Runnable {
 
 // INSTANCE VARIABLES
+    //the TCP connection to the server.
     private Socket clientSocket;
 
     //The stream to handle data going to the server.
@@ -23,9 +24,7 @@ public abstract class AbstractClient implements Runnable {
      */
     private boolean readyToStop = false;
 
-    /**
-     * The server's host name.
-     */
+    //The server's host name.
     private String host;
 
     //The port number.
@@ -34,7 +33,6 @@ public abstract class AbstractClient implements Runnable {
 // CONSTRUCTORS
     /**
      * Constructs the client.
-     *
      * @param host the server's host name.
      * @param port the port number.
      */
@@ -46,9 +44,8 @@ public abstract class AbstractClient implements Runnable {
 
 // INSTANCE METHODS
     /**
-     * Opens the connection with the server. If the connection is already
-     * opened, this call has no effect.
-     *
+     * Opens the connection with the server. 
+     * If the connection is already opened, this call has no effect.
      * @exception IOException if an I/O error occurs when opening.
      */
     final public void openConnection() throws IOException {
@@ -168,6 +165,7 @@ public abstract class AbstractClient implements Runnable {
      * Waits for messages from the server. When each arrives, a call is made to
      * <code>handleMessageFromServer()</code>. Not to be explicitly called.
      */
+    @Override
     final public void run() {
         connectionEstablished();
 
@@ -214,7 +212,6 @@ public abstract class AbstractClient implements Runnable {
      * Hook method called each time an exception is thrown by the client's
      * thread that is waiting for messages from the server. The method may be
      * overridden by subclasses.
-     *
      * @param exception the exception raised.
      */
     protected void connectionException(Exception exception) {
