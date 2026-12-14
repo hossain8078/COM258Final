@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 public class EchoServer extends AbstractServer {
-    //Class variables *************************************************
+    //Class variables 
 
     /**
      * The default port to listen on.
@@ -25,14 +25,13 @@ public class EchoServer extends AbstractServer {
      */
     final public static int MAX_FILE_SIZE = 50 * 1024 * 1024;
 
-    //Instance variables **********************************************
+    //Instance variables 
 
     private final File uploadDir;
 
-    //Constructors ****************************************************
+    //Constructors 
     /**
      * Constructs an instance of the echo server.
-     *
      * @param port The port number to connect on.
      */
     public EchoServer(int port) {
@@ -53,10 +52,9 @@ public class EchoServer extends AbstractServer {
 
     }
 
-    //Instance methods ************************************************
+    //Instance methods
     /**
      * This method handles any messages received from the client.
-     *
      * @param msg The message received from the client.
      * @param client The connection from which the message originated.
      */
@@ -118,7 +116,7 @@ public class EchoServer extends AbstractServer {
         }
     }
 
-    // File transfer ***************************************************
+    // File transfer 
 
     /**
      * #ftpUpload: arg1 = file name, arg2 = the file contents as a byte[].
@@ -226,7 +224,7 @@ public class EchoServer extends AbstractServer {
         return String.format("%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
-    // Sending helpers *************************************************
+    // Sending helpers 
 
     public void sendDirectlyToClient(Object message, ConnectionToClient client) {
         try {
@@ -303,11 +301,10 @@ public class EchoServer extends AbstractServer {
         System.out.println("Server has stopped listening for connections.");
     }
 
-    //Class methods ***************************************************
+    //Class methods 
     /**
      * This method is responsible for the creation of the server instance (there
-     * is no UI in this phase).
-     *
+     * is no UI in this phase)
      * @param args[0] The port number to listen on. Defaults to 5555 if no
      * argument is entered.
      */
