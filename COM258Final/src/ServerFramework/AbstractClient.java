@@ -198,7 +198,7 @@ public abstract class AbstractClient implements Runnable {
         }
     }
 
-// METHODS DESIGNED TO BE OVERRIDDEN BY CONCRETE SUBCLASSES ---------
+// METHODS DESIGNED TO BE OVERRIDDEN BY CONCRETE SUBCLASSES 
     /**
      * Hook method called after the connection has been closed. The default
      * implementation does nothing. The method may be overriden by subclasses to

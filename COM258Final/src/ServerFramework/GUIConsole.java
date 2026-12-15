@@ -288,7 +288,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         System.exit(0);
     }
 
-    // ChatIF ***********************************************************
+    // ChatIF 
 
     public void send(String message) {
         if (client == null) {
@@ -349,7 +349,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         client = new ChatClient(host, port, this, userName);
     }
 
-    // Helpers **********************************************************
+    // Helpers 
 
     private boolean isConnected() {
         return client != null && client.isConnected();

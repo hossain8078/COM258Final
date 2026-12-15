@@ -58,6 +58,7 @@ public class EchoServer extends AbstractServer {
      * @param msg The message received from the client.
      * @param client The connection from which the message originated.
      */
+    @Override
     public void handleMessageFromClient(Object msg, ConnectionToClient client) {
         System.out.println("Message received: " + msg + " from " + client);
 
@@ -297,6 +298,7 @@ public class EchoServer extends AbstractServer {
      * This method overrides the one in the superclass. Called when the server
      * stops listening for connections.
      */
+    @Override
     protected void serverStopped() {
         System.out.println("Server has stopped listening for connections.");
     }
@@ -321,6 +323,7 @@ public class EchoServer extends AbstractServer {
 
     }
 
+    @Override
     protected void clientConnected(ConnectionToClient client) {
 
         // Defaults so a client that never sends "login" can still chat
@@ -330,12 +333,18 @@ public class EchoServer extends AbstractServer {
 
     }
 
+    /**
+     *
+     * @param client
+     */
+    @Override
     protected void clientDisconnected(ConnectionToClient client) {
 
         System.out.println("<Client disconnected:" + client + ">");
 
     }
 
+    @Override
     synchronized protected void clientException(
             ConnectionToClient client, Throwable exception) {
 

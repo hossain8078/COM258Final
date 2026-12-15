@@ -8,14 +8,14 @@ import javax.swing.JOptionPane;
  * interface in order to activate the display() method.
  */
 public class ClientConsole implements ChatIF {
-    //Class variables *************************************************
+    //Class variables 
 
     /**
      * The default port to connect on.
      */
     final public static int DEFAULT_PORT = 5555;
 
-    //Instance variables **********************************************
+    //Instance variables 
     /**
      * The instance of the client that created this ConsoleChat.
      */
@@ -54,11 +54,10 @@ public class ClientConsole implements ChatIF {
         ClientConsole chat = new ClientConsole(host, port, userName);
         chat.accept();  //Wait for console data
     }
-    //Constructors ****************************************************
+    //Constructors 
 
     /**
      * Constructs an instance of the ClientConsole UI.
-     *
      * @param host The host to connect to.
      * @param port The port to connect on.
      */
@@ -82,7 +81,7 @@ public class ClientConsole implements ChatIF {
         }
     }
 
-    //Instance methods ************************************************
+    //Instance methods
     /**
      * This method waits for input from the console. Once it is received, it
      * sends it to the client's message handler.
@@ -113,6 +112,6 @@ public class ClientConsole implements ChatIF {
         System.out.println("> " + message);
     }
 
-    //Class methods ***************************************************
+    //Class methods
 }
 //End of ConsoleChat class

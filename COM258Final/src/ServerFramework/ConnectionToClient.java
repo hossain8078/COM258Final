@@ -12,7 +12,7 @@ import java.util.*;
  * deleting them.
  */
 public class ConnectionToClient extends Thread {
-// INSTANCE VARIABLES ***********************************************
+// INSTANCE VARIABLES
 
     /**
      * A reference to the Server that created this instance.
@@ -51,7 +51,7 @@ public class ConnectionToClient extends Thread {
      */
     private HashMap savedInfo = new HashMap(10);
 
-// CONSTRUCTORS *****************************************************
+// CONSTRUCTORS
     /**
      * Constructs a new connection to a client.
      */
@@ -79,7 +79,7 @@ public class ConnectionToClient extends Thread {
         start(); // Start the thread waits for data from the socket
     }
 
-// INSTANCE METHODS *************************************************
+// INSTANCE METHODS 
     /**
      * Sends an object to the client.
      *
@@ -115,7 +115,7 @@ public class ConnectionToClient extends Thread {
         }
     }
 
-// ACCESSING METHODS ------------------------------------------------
+// ACCESSING METHODS 
     /**
      * Returns the address of the client.
      *
@@ -159,7 +159,7 @@ public class ConnectionToClient extends Thread {
         return savedInfo.get(infoType);
     }
 
-// RUN METHOD -------------------------------------------------------
+// RUN METHOD 
     /**
      * Constantly reads the client's input stream. Sends all objects that are
      * read to the server. Not to be called.
@@ -192,7 +192,7 @@ public class ConnectionToClient extends Thread {
         }
     }
 
-// METHODS TO BE USED FROM WITHIN THE FRAMEWORK ONLY ----------------
+// METHODS TO BE USED FROM WITHIN THE FRAMEWORK ONLY 
     /**
      * Closes all connection to the server.
      *

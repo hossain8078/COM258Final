@@ -35,7 +35,7 @@ public abstract class AbstractServer implements Runnable {
      */
     private boolean readyToStop = false;
 
-// CONSTRUCTOR ******************************************************
+// CONSTRUCTOR
     /**
      * Constructs a new server.
      *
@@ -48,7 +48,7 @@ public abstract class AbstractServer implements Runnable {
                 = new ThreadGroup("ConnectionToClient threads");
     }
 
-// INSTANCE METHODS *************************************************
+// INSTANCE METHODS 
     /**
      * Begins the thread that waits for new clients. If the server is already in
      * listening mode, this call has no effect.
@@ -198,6 +198,7 @@ public abstract class AbstractServer implements Runnable {
 
 // RUN METHOD
     // Runs the listening thread that allows clients to connect. Not to be called.
+    @Override
     final public void run() {
         // call the hook method to notify that the server is starting
         serverStarted();
@@ -237,7 +238,7 @@ public abstract class AbstractServer implements Runnable {
         }
     }
 
-// METHODS DESIGNED TO BE OVERRIDDEN BY CONCRETE SUBCLASSES ---------
+// METHODS DESIGNED TO BE OVERRIDDEN BY CONCRETE SUBCLASSES
     /**
      * Hook method called each time a new client connection is accepted. The
      * default implementation does nothing.
@@ -309,7 +310,7 @@ public abstract class AbstractServer implements Runnable {
     protected abstract void handleMessageFromClient(
             Object msg, ConnectionToClient client);
 
-// METHODS TO BE USED FROM WITHIN THE FRAMEWORK ONLY ----------------
+// METHODS TO BE USED FROM WITHIN THE FRAMEWORK ONLY 
     /**
      * Receives a command sent from the client to the server. Called by the run
      * method of <code>ConnectionToClient</code> instances that are watching for
