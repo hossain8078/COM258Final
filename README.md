@@ -11,10 +11,10 @@ This is my final project for COMP 258 at Saskatchewan Polytechnic. It is a multi
 - **Chat rooms**: everyone starts in `lobby`, and normal messages only go to people in the same room
 - **Private messages**: send a message to one user by name
 - **Yell**: broadcast a message to every user in every room
-- **Who is online**: list all connected users
-- **File upload**: pick a file with **Browse...** and send it to the server, which saves it in its `uploads/` folder
-- **File list**: see every file on the server with `#ftplist`
-- **File download**: get a file from the server with `#ftpget`, saved in the client's `downloads/` folder
+- **Who is online**: list all connected users with the **User List** button
+- **File upload**: pick a file with **Browse** and send it with **Upload**, the server saves it in its `uploads/` folder
+- **File list**: see every file on the server with **File List** (`#ftplist`)
+- **File download**: choose a file in **Server Files** and press **Save** (`#ftpget`), it is saved in the client's `downloads/` folder
 - **Two clients**: a console client and a Swing GUI client, both sharing the same `ChatClient` logic through the `ChatIF` interface
 - **Command messages**: commands travel to the server as serializable `Envelope` objects
 
@@ -132,7 +132,7 @@ COM258Final/
             │  User interface layer
             ├── ChatIF.java              Interface with display(String), used by both clients
             ├── ClientConsole.java       Console client (main class)
-            └── GUIConsole.java          Swing GUI client with chat and file transfer panels (main class)
+            └── GUIConsole.java          Swing GUI client in the Simple Chat GUI layout (main class)
 ```
 
 ### Class Diagram
@@ -253,6 +253,10 @@ gitGraph
 | `cb1c2ce` | Dec 9, 2026 | Added the Browse button with JFileChooser (PR #2) |
 | `7a0a27e` | Dec 9, 2026 | Added file upload with `#ftpUpload` (PR #2) |
 | `8e148dc` | Dec 9, 2026 | Updated this README for the new GUI and file upload (PR #2) |
+| `cd9f2a5` | Dec 10, 2026 | Made the GUI simple with the default Swing look |
+| `928fb52` to `805a7cf` | Dec 10, 2026 | Added file list (`#ftplist`) and file download (`#ftpget`) (PR #3) |
+| `dd9d9ca`, `db4a2c0` | Dec 15, 2026 | Added `displayUserList` to `ChatIF` and used it for the who reply |
+| `6199239` | Dec 15, 2026 | Changed the GUI to the Simple Chat GUI layout from the assignment |
 
 ## What Changed in the Framework
 
@@ -316,14 +320,22 @@ GUI client:
 java -cp ../build ServerFramework.GUIConsole
 ```
 
-Enter the Host, Port and User Name and click **Connect**. Type in the Message box and click **Send** to chat.
+The window uses the same layout as the Simple Chat GUI from the assignment. The chat is at the top, then the Host, Port, User Id and Message boxes, then the buttons in two columns.
 
-To send a file, use the **File Transfer** panel on the right:
+Chat:
 
-1. **Browse...** opens a file chooser. The chosen file name and size are shown.
-2. **Upload** sends the file to the server, which saves it in `uploads/` and tells everyone.
-3. The server file list refreshes on its own after every upload (or press **Refresh**).
-4. Select a file and press **Download** (or double-click it). It is saved in `downloads/`.
+1. Enter the Host, Port and User Id and click **Login**. **Logoff** disconnects.
+2. Type in the Message box and click **Send** (or press Enter) to chat.
+3. **User List** shows who is online and puts their names in the drop-down next to it.
+4. Choose a user in the drop-down, type a message and click **PM** to send it only to that user.
+5. **Quit** closes the client.
+
+File transfer (under the line):
+
+1. **Browse** opens a JFileChooser. The chosen file name is shown next to **Selected File**.
+2. **Upload** sends the file to the server with `#ftpUpload`. The server saves it in `uploads/` and tells everyone.
+3. **File List** asks the server for its files with `#ftplist` and shows them in the **Server Files** drop-down. It also refreshes on its own after every upload.
+4. Choose a file in **Server Files** and click **Save**. It is downloaded with `#ftpget` and saved in `downloads/`.
 
 ![Chat and File Transfer client](docs/screenshot.png)
 
