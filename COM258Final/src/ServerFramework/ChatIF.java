@@ -29,6 +29,17 @@ public interface ChatIF {
     }
 
     /**
+     * Called when the server sends the list of users who are online (who).
+     * @param users
+     */
+    default void displayUserList(List<String> users) {
+        display("Users online (" + users.size() + "):");
+        for (String u : users) {
+            display("  " + u);
+        }
+    }
+
+    /**
      * Called after a downloaded file has been saved on this computer.
      * @param fileName
      * @param savedPath
