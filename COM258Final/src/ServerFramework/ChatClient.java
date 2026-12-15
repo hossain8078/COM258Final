@@ -86,12 +86,9 @@ public class ChatClient extends AbstractClient {
 
         if (command.equals("who")) {
 
+            // arg2 holds the names of the users who are online
             ArrayList<String> users = (ArrayList<String>) env.getArg2();
-            clientUI.display("Users online (" + users.size() + "):");
-            for (int i = 0; i < users.size(); i++) {
-
-                clientUI.display("  " + users.get(i));
-            }
+            clientUI.displayUserList(users);
 
         } else if (command.equals("#ftplist")) {
             // arg2 holds the names of the files in the server's uploads folder
