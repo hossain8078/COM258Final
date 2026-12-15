@@ -5,14 +5,14 @@ import java.awt.*;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 /**
  * Swing client for chatting and sending files to the EchoServer.
  *
- * Top: host, port and user name. Center: chat. Right: file transfer.
+ * Same layout as the Simple Chat GUI: the chat at the top, then the
+ * Host, Port, User Id and Message boxes, then the buttons in two columns.
+ * Save downloads the file chosen in Server Files.
  * All server communication goes through the ChatClient; this class only
  * builds the window and reacts to the ChatIF callbacks.
  */
@@ -23,30 +23,26 @@ public class GUIConsole extends JFrame implements ChatIF {
     // The file chosen with Browse, kept here until it is uploaded
     private File selectedFile;
 
-    private JTextField hostTxF = new JTextField("127.0.0.1", 10);
-    private JTextField portTxF = new JTextField("5555", 5);
-    private JTextField userTxF = new JTextField("guest", 9);
-    private JButton connectB = new JButton("Connect");
-    private JButton disconnectB = new JButton("Disconnect");
-    private JButton quitB = new JButton("Quit");
-
     private JTextArea messageList = new JTextArea();
+
+    private JTextField hostTxF = new JTextField("localhost");
+    private JTextField portTxF = new JTextField("5555");
+    private JTextField userTxF = new JTextField("guest");
     private JTextField messageTxF = new JTextField();
-    private JButton sendB = new JButton("Send");
-
-    private JButton browseB = new JButton("Browse...");
-    private JButton uploadB = new JButton("Upload");
     private JLabel selectedFileLB = new JLabel("No file selected");
-    private JLabel selectedSizeLB = new JLabel(" ");
-    private DefaultListModel<String> fileListModel = new DefaultListModel<>();
-    private JList<String> fileList = new JList<>(fileListModel);
-    private JButton refreshB = new JButton("Refresh");
-    private JButton downloadB = new JButton("Download");
-    private JButton openFolderB = new JButton("Open downloads folder");
 
-    private JLabel statusBar = new JLabel("Enter a host, port and user name, then press Connect.");
-
-    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm");
+    private JButton userListB = new JButton("User List");
+    private JComboBox<String> userCB = new JComboBox<>();
+    private JButton pmB = new JButton("PM");
+    private JButton sendB = new JButton("Send");
+    private JButton loginB = new JButton("Login");
+    private JButton logoffB = new JButton("Logoff");
+    private JButton browseB = new JButton("Browse");
+    private JButton uploadB = new JButton("Upload");
+    private JButton fileListB = new JButton("File List");
+    private JComboBox<String> fileCB = new JComboBox<>();
+    private JButton saveB = new JButton("Save");
+    private JButton quitB = new JButton("Quit");
 
     public GUIConsole(String host, int port) {
         super("Simple Chat GUI");
@@ -55,71 +51,67 @@ public class GUIConsole extends JFrame implements ChatIF {
         portTxF.setText(String.valueOf(port));
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setSize(800, 500);
+        setSize(350, 600);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(5, 5));
+        setLayout(new BorderLayout());
 
-        // Top: connection
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("Host:"));
-        top.add(hostTxF);
-        top.add(new JLabel("Port:"));
-        top.add(portTxF);
-        top.add(new JLabel("User Name:"));
-        top.add(userTxF);
-        top.add(connectB);
-        top.add(disconnectB);
-        top.add(quitB);
-
-        // Center: chat
+        // Top: the chat messages
         messageList.setEditable(false);
         messageList.setLineWrap(true);
         messageList.setWrapStyleWord(true);
-        JPanel messageRow = new JPanel(new BorderLayout(5, 5));
-        messageRow.add(new JLabel("Message:"), BorderLayout.WEST);
-        messageRow.add(messageTxF, BorderLayout.CENTER);
-        messageRow.add(sendB, BorderLayout.EAST);
-        JPanel chat = new JPanel(new BorderLayout(5, 5));
-        chat.add(new JScrollPane(messageList), BorderLayout.CENTER);
-        chat.add(messageRow, BorderLayout.SOUTH);
+        add(new JScrollPane(messageList), BorderLayout.CENTER);
 
-        // Right: file transfer
-        JPanel files = new JPanel(new GridLayout(5, 1, 5, 5));
-        files.add(new JLabel("File Transfer"));
-        files.add(selectedFileLB);
-        files.add(selectedSizeLB);
-        files.add(browseB);
-        files.add(uploadB);
-        fileList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JPanel serverFiles = new JPanel(new BorderLayout(5, 5));
-        serverFiles.add(new JLabel("Files on the server:"), BorderLayout.NORTH);
-        serverFiles.add(new JScrollPane(fileList), BorderLayout.CENTER);
-        JPanel serverButtons = new JPanel(new GridLayout(3, 1, 5, 5));
-        serverButtons.add(refreshB);
-        serverButtons.add(downloadB);
-        serverButtons.add(openFolderB);
-        serverFiles.add(serverButtons, BorderLayout.SOUTH);
+        // Bottom: the same text boxes and buttons as the Simple Chat GUI
+        JPanel chatPanel = new JPanel(new GridLayout(0, 2, 5, 5));
+        chatPanel.add(label("Host:"));
+        chatPanel.add(hostTxF);
+        chatPanel.add(label("Port:"));
+        chatPanel.add(portTxF);
+        chatPanel.add(label("User Id:"));
+        chatPanel.add(userTxF);
+        chatPanel.add(label("Message:"));
+        chatPanel.add(messageTxF);
+        chatPanel.add(userListB);
+        chatPanel.add(userCB);
+        chatPanel.add(pmB);
+        chatPanel.add(sendB);
+        chatPanel.add(loginB);
+        chatPanel.add(logoffB);
+        chatPanel.add(browseB);
+        chatPanel.add(saveB);
+        chatPanel.add(quitB);
+        chatPanel.add(new JLabel());
 
-        JPanel right = new JPanel(new BorderLayout(5, 5));
-        right.add(files, BorderLayout.NORTH);
-        right.add(serverFiles, BorderLayout.CENTER);
-        right.setPreferredSize(new Dimension(220, 0));
+        // Under it: the new file transfer parts
+        JPanel filePanel = new JPanel(new GridLayout(0, 2, 5, 5));
+        filePanel.add(label("Selected File:"));
+        filePanel.add(selectedFileLB);
+        filePanel.add(uploadB);
+        filePanel.add(fileListB);
+        filePanel.add(label("Server Files:"));
+        filePanel.add(fileCB);
 
-        add(top, BorderLayout.NORTH);
-        add(chat, BorderLayout.CENTER);
-        add(right, BorderLayout.EAST);
-        add(statusBar, BorderLayout.SOUTH);
+        JPanel bottom = new JPanel(new BorderLayout(0, 5));
+        bottom.add(chatPanel, BorderLayout.NORTH);
+        bottom.add(new JSeparator(), BorderLayout.CENTER);
+        bottom.add(filePanel, BorderLayout.SOUTH);
+        add(bottom, BorderLayout.SOUTH);
 
         addListeners();
         updateControls(false);
         setVisible(true);
     }
 
-    // Event handlers 
+    // Labels are on the right side of their cell, next to the text box
+    private JLabel label(String text) {
+        return new JLabel(text, SwingConstants.RIGHT);
+    }
+
+    // Event handlers
 
     private void addListeners() {
-        connectB.addActionListener(e -> connectPressed());
-        disconnectB.addActionListener(e -> send("#logoff"));
+        loginB.addActionListener(e -> login());
+        logoffB.addActionListener(e -> send("#logoff"));
         quitB.addActionListener(e -> quit());
         addWindowListener(new WindowAdapter() {
             @Override
@@ -139,42 +131,32 @@ public class GUIConsole extends JFrame implements ChatIF {
         sendB.addActionListener(sendAction);
         messageTxF.addActionListener(sendAction);
 
+        userListB.addActionListener(e -> send("#who"));
+        pmB.addActionListener(e -> sendPrivateMessage());
         browseB.addActionListener(e -> browse());
         uploadB.addActionListener(e -> upload());
-        refreshB.addActionListener(e -> refreshFileList());
-        downloadB.addActionListener(e -> download());
-        openFolderB.addActionListener(e -> openDownloadsFolder());
-
-        // Double-click a file to download it
-        fileList.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && fileList.getSelectedValue() != null) {
-                    download();
-                }
-            }
-        });
-        fileList.addListSelectionListener(e -> updateControls(isConnected()));
+        fileListB.addActionListener(e -> refreshFileList());
+        saveB.addActionListener(e -> download());
+        fileCB.addActionListener(e -> updateControls(isConnected()));
     }
 
-    private void connectPressed() {
+    private void login() {
         final String host = hostTxF.getText().trim();
         final String userName = userTxF.getText().trim();
         final int port;
         try {
             port = Integer.parseInt(portTxF.getText().trim());
         } catch (NumberFormatException ex) {
-            setStatus("The port must be a number, for example 5555.");
+            display("The port must be a number, for example 5555.");
             return;
         }
         if (userName.isEmpty()) {
-            setStatus("Please enter a user name.");
-            userTxF.requestFocusInWindow();
+            display("Please enter a User Id.");
             return;
         }
 
-        connectB.setEnabled(false);
-        setStatus("Connecting to " + host + ":" + port + "...");
+        loginB.setEnabled(false);
+        display("Connecting to " + host + ":" + port + "...");
 
         // Opening a socket can take a moment, so do it off the Swing thread
         new SwingWorker<Void, Void>() {
@@ -188,20 +170,35 @@ public class GUIConsole extends JFrame implements ChatIF {
             protected void done() {
                 try {
                     get();
-                    setStatus("Connected to " + host + ":" + port + " as " + userName + ".");
                     refreshFileList();
                 } catch (Exception ex) {
-                    setStatus("Could not connect to " + host + ":" + port + ". Is the server running?");
+                    display("Could not connect to " + host + ":" + port + ". Is the server running?");
                     updateControls(false);
                 }
             }
         }.execute();
     }
 
+    /** Sends the message box text only to the user chosen in the user list. */
+    private void sendPrivateMessage() {
+        String user = (String) userCB.getSelectedItem();
+        String text = messageTxF.getText().trim();
+        if (user == null) {
+            display("Press User List first, then choose a user.");
+            return;
+        }
+        if (text.isEmpty()) {
+            display("Type a message, then press PM.");
+            return;
+        }
+        send("#pm " + user + " " + text);
+        display("To " + user + ": " + text);
+        messageTxF.setText("");
+    }
+
     /** Opens a JFileChooser and remembers the chosen file. */
     private void browse() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Choose a file to upload");
         if (selectedFile != null) {
             chooser.setCurrentDirectory(selectedFile.getParentFile());
         }
@@ -209,9 +206,6 @@ public class GUIConsole extends JFrame implements ChatIF {
             selectedFile = chooser.getSelectedFile();
             selectedFileLB.setText(selectedFile.getName());
             selectedFileLB.setToolTipText(selectedFile.getAbsolutePath());
-            selectedSizeLB.setText(EchoServer.formatSize(selectedFile.length())
-                    + "  |  " + selectedFile.getParent());
-            setStatus("Selected " + selectedFile.getName() + ". Press Upload to send it to the server.");
             updateControls(isConnected());
         }
     }
@@ -223,7 +217,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         }
         final File file = selectedFile;
         uploadB.setEnabled(false);
-        setStatus("Uploading " + file.getName() + "...");
+        display("Uploading " + file.getName() + "...");
 
         new SwingWorker<Void, Void>() {
             @Override
@@ -236,10 +230,8 @@ public class GUIConsole extends JFrame implements ChatIF {
             protected void done() {
                 try {
                     get();
-                    setStatus("Sent " + file.getName() + " to the server.");
                 } catch (Exception ex) {
                     Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    setStatus("Upload failed: " + cause.getMessage());
                     display("Upload failed: " + cause.getMessage());
                 }
                 updateControls(isConnected());
@@ -254,30 +246,21 @@ public class GUIConsole extends JFrame implements ChatIF {
         try {
             client.requestFileList();
         } catch (IOException ex) {
-            setStatus("Could not reach the server.");
+            display("Could not reach the server.");
         }
     }
 
+    /** Save: downloads the file chosen in Server Files into the local downloads folder. */
     private void download() {
-        String fileName = fileList.getSelectedValue();
+        String fileName = (String) fileCB.getSelectedItem();
         if (fileName == null || !isConnected()) {
             return;
         }
         try {
             client.requestFile(fileName);
-            setStatus("Downloading " + fileName + "...");
+            display("Downloading " + fileName + "...");
         } catch (IOException ex) {
-            setStatus("Could not reach the server.");
-        }
-    }
-
-    private void openDownloadsFolder() {
-        File folder = new File(ChatClient.DOWNLOAD_FOLDER);
-        folder.mkdirs();
-        try {
-            Desktop.getDesktop().open(folder);
-        } catch (Exception ex) {
-            setStatus("Downloads folder: " + folder.getAbsolutePath());
+            display("Could not reach the server.");
         }
     }
 
@@ -288,11 +271,11 @@ public class GUIConsole extends JFrame implements ChatIF {
         System.exit(0);
     }
 
-    // ChatIF 
+    // ChatIF
 
     public void send(String message) {
         if (client == null) {
-            display("Not connected. Press Connect first.");
+            display("Not connected. Press Login first.");
             return;
         }
         client.handleMessageFromClientUI(message);
@@ -301,29 +284,39 @@ public class GUIConsole extends JFrame implements ChatIF {
     /** Adds a line to the chat. Safe to call from the network thread. */
     @Override
     public void display(String message) {
-        final String line = "[" + timeFormat.format(new Date()) + "]  " + message + "\n";
+        final String line = message + "\n";
         SwingUtilities.invokeLater(() -> {
             messageList.append(line);
             messageList.setCaretPosition(messageList.getDocument().getLength());
         });
     }
 
-    /**
-     *
-     * @param files
-     */
+    /** Puts the online users in the drop-down next to User List. */
+    @Override
+    public void displayUserList(final List<String> users) {
+        ChatIF.super.displayUserList(users); // also show the names in the chat
+        SwingUtilities.invokeLater(() -> {
+            userCB.removeAllItems();
+            for (String u : users) {
+                userCB.addItem(u);
+            }
+            updateControls(isConnected());
+        });
+    }
+
+    /** Puts the files from the server's uploads folder in the Server Files drop-down. */
     @Override
     public void displayFileList(final List<String> files) {
         SwingUtilities.invokeLater(() -> {
-            String selected = fileList.getSelectedValue();
-            fileListModel.clear();
+            Object selected = fileCB.getSelectedItem();
+            fileCB.removeAllItems();
             for (String f : files) {
-                fileListModel.addElement(f);
+                fileCB.addItem(f);
             }
             if (selected != null) {
-                fileList.setSelectedValue(selected, true);
+                fileCB.setSelectedItem(selected);
             }
-            setStatus(files.size() + (files.size() == 1 ? " file" : " files") + " on the server.");
+            display(files.size() + (files.size() == 1 ? " file" : " files") + " on the server.");
             updateControls(isConnected());
         });
     }
@@ -331,17 +324,16 @@ public class GUIConsole extends JFrame implements ChatIF {
     @Override
     public void fileDownloaded(String fileName, String savedPath) {
         display("Downloaded " + fileName + " to " + savedPath);
-        SwingUtilities.invokeLater(() -> setStatus("Saved " + fileName + " to " + savedPath));
     }
 
     @Override
     public void connectionChanged(final boolean connected) {
         SwingUtilities.invokeLater(() -> {
-            updateControls(connected);
             if (!connected) {
-                fileListModel.clear();
-                setStatus("Disconnected.");
+                userCB.removeAllItems();
+                fileCB.removeAllItems();
             }
+            updateControls(connected);
         });
     }
 
@@ -349,7 +341,7 @@ public class GUIConsole extends JFrame implements ChatIF {
         client = new ChatClient(host, port, this, userName);
     }
 
-    // Helpers 
+    // Helpers
 
     private boolean isConnected() {
         return client != null && client.isConnected();
@@ -360,21 +352,21 @@ public class GUIConsole extends JFrame implements ChatIF {
         hostTxF.setEnabled(!connected);
         portTxF.setEnabled(!connected);
         userTxF.setEnabled(!connected);
-        connectB.setEnabled(!connected);
-        disconnectB.setEnabled(connected);
+        loginB.setEnabled(!connected);
+        logoffB.setEnabled(connected);
         sendB.setEnabled(connected);
         messageTxF.setEnabled(connected);
+        userListB.setEnabled(connected);
+        userCB.setEnabled(connected);
+        pmB.setEnabled(connected && userCB.getItemCount() > 0);
         uploadB.setEnabled(connected && selectedFile != null);
-        refreshB.setEnabled(connected);
-        downloadB.setEnabled(connected && fileList.getSelectedValue() != null);
-    }
-
-    private void setStatus(String text) {
-        statusBar.setText(text);
+        fileListB.setEnabled(connected);
+        fileCB.setEnabled(connected);
+        saveB.setEnabled(connected && fileCB.getSelectedItem() != null);
     }
 
     //Test driver
     public static void main(String[] args) {
-        new GUIConsole("127.0.0.1", EchoServer.DEFAULT_PORT);
+        new GUIConsole("localhost", EchoServer.DEFAULT_PORT);
     }
 }
